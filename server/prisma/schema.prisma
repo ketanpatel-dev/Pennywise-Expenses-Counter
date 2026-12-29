@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// All money fields are INTEGER minor units (paise / cents). Never floats.
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  createdAt     DateTime @default(now())
+  settings      UserSettings?
+  categories    Category[]
+  transactions  Transaction[]
+  budgets       Budget[]
+  categoryBudgets CategoryBudget[]
+  savingsGoals  SavingsGoal[]
+  recurring     RecurringTransaction[]
+  notifications Notification[]
+}
+
+model UserSettings {
+  id            String @id @default(cuid())
+  userId        String @unique
+  currency      String @default("INR")
+  theme         String @default("dark")
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id        String @id @default(cuid())
+  userId    String
+  name      String
+  type      String // INCOME | EXPENSE
+  color     String @default("#8b5cf6")
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  categoryBudgets CategoryBudget[]
+  recurring RecurringTransaction[]
+  @@unique([userId, name, type])
+}
+
+model Transaction {
+  id            String   @id @default(cuid())
+  userId        String
+  categoryId    String
+  type          String   // INCOME | EXPENSE
+  amount        Int      // minor units, > 0
+  description   String
+  date          String   // YYYY-MM-DD
+  paymentMethod String
+  recurringId   String?
+  recurringDue  String?  // due date this transaction settled (duplicate guard)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category @relation(fields: [categoryId], references: [id])
+  @@index([userId, date])
+  @@unique([recurringId, recurringDue])
+}
+
+model Budget {
+  id      String @id @default(cuid())
+  userId  String
+  month   String // YYYY-MM
+  amount  Int
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, month])
+}
+
+model CategoryBudget {
+  id         String @id @default(cuid())
+  userId     String
+  categoryId String
+  month      String
+  limit      Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  @@unique([userId, categoryId, month])
+}
+
+model SavingsGoal {
+  id            String  @id @default(cuid())
+  userId        String
+  name          String
+  targetAmount  Int
+  currentAmount Int     @default(0)
+  deadline      String?
+  completed     Boolean @default(false)
+  createdAt     DateTime @default(now())
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RecurringTransaction {
+  id            String   @id @default(cuid())
+  userId        String
+  categoryId    String
+  type          String
+  amount        Int
+  description   String
+  paymentMethod String
+  frequency     String   // WEEKLY | MONTHLY | YEARLY
+  nextDueDate   String
+  active        Boolean  @default(true)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category @relation(fields: [categoryId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  dedupeKey String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, dedupeKey])
+}

@@ -1,0 +1,2571 @@
+PENNYWISE - SOURCE BUNDLE
+Generated from the current workspace. Files are separated by their relative paths.
+Includes authored app source, Prisma schema/migration, project manifests, configuration, and README.
+Excludes node_modules, lockfiles, generated Prisma client, build output, databases, and real .env files/secrets.
+The server package postinstall regenerates the Prisma client. Copy server/.env.example to server/.env for local configuration.
+
+===== BEGIN FILE: .gitignore =====
+node_modules
+dist
+*.db
+*.db-journal
+server/src/generated
+
+===== END FILE: .gitignore =====
+
+===== BEGIN FILE: client\.gitignore =====
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+===== END FILE: client\.gitignore =====
+
+===== BEGIN FILE: client\.oxlintrc.json =====
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
+
+===== END FILE: client\.oxlintrc.json =====
+
+===== BEGIN FILE: client\index.html =====
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PennyWise – Every Rupee Counts</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%237c3aed'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>₹</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+===== END FILE: client\index.html =====
+
+===== BEGIN FILE: client\package.json =====
+{
+  "name": "client",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "recharts": "^3.11.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3"
+  }
+}
+
+===== END FILE: client\package.json =====
+
+===== BEGIN FILE: client\src\App.tsx =====
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./context/Auth";
+import Layout from "./components/Layout";
+import AuthPage from "./pages/AuthPage";
+import Dashboard from "./pages/Dashboard";
+import Transactions from "./pages/Transactions";
+import Settings from "./pages/Settings";
+import { Spinner } from "./components/ui";
+import { Analytics, Budgets, Calendar, Notifications, RecurringExpenses, Reports, SavingsGoals } from "./pages/Features";
+
+export default function App() {
+  const { user, loading } = useAuth();
+  if (loading) return <Spinner />;
+  if (!user) return (
+    <Routes>
+      <Route path="/login" element={<AuthPage mode="login" />} />
+      <Route path="/register" element={<AuthPage mode="register" />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
+  );
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/transactions" element={<Transactions />} />
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/budgets" element={<Budgets />} />
+        <Route path="/goals" element={<SavingsGoals />} />
+        <Route path="/recurring" element={<RecurringExpenses />} />
+        <Route path="/calendar" element={<Calendar />} />
+        <Route path="/reports" element={<Reports />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
+===== END FILE: client\src\App.tsx =====
+
+===== BEGIN FILE: client\src\components\Layout.tsx =====
+import { LayoutDashboard, LogOut, Receipt, Settings as Cog, Menu, X, ChartNoAxesCombined, Wallet, Target, Repeat2, CalendarDays, FileText, Bell } from "lucide-react";
+import { useState } from "react";
+import { NavLink, Outlet } from "react-router-dom";
+import { useAuth } from "../context/Auth";
+
+const NAV = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/transactions", label: "Transactions", icon: Receipt },
+  { to: "/analytics", label: "Analytics", icon: ChartNoAxesCombined },
+  { to: "/budgets", label: "Budget planner", icon: Wallet },
+  { to: "/goals", label: "Savings goals", icon: Target },
+  { to: "/recurring", label: "Recurring", icon: Repeat2 },
+  { to: "/calendar", label: "Calendar", icon: CalendarDays },
+  { to: "/reports", label: "Reports", icon: FileText },
+  { to: "/notifications", label: "Notifications", icon: Bell },
+  { to: "/settings", label: "Settings", icon: Cog },
+];
+
+export const Logo = () => (
+  <div className="flex items-center gap-3">
+    <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 via-accent to-fuchsia-500 text-2xl font-black text-white shadow-lg shadow-accent/30 ring-1 ring-white/20">₹</div>
+    <div className="leading-tight">
+      <div className="text-xl font-extrabold tracking-tight">PennyWise</div>
+      <div className="mt-0.5 text-[11px] font-medium tracking-wide text-muted">Every Rupee Counts</div>
+    </div>
+  </div>
+);
+
+export default function Layout() {
+  const { user, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  const links = (
+    <nav className="mt-8 flex flex-col gap-1">
+      {NAV.map(({ to, label, icon: Icon, end }) => (
+        <NavLink key={to} to={to} end={end} onClick={() => setOpen(false)}
+          className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${isActive ? "bg-accent text-white" : "text-muted hover:bg-raised hover:text-ink"}`}>
+          <Icon size={18} /> {label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+  const footer = (
+    <div className="mt-auto border-t border-line pt-4">
+      <div className="mb-3 px-1"><div className="truncate text-sm font-semibold">{user?.name}</div><div className="truncate text-xs text-muted">{user?.email}</div></div>
+      <button onClick={logout} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-muted hover:bg-raised hover:text-ink"><LogOut size={18} /> Log out</button>
+    </div>
+  );
+  return (
+    <div className="min-h-screen lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-surface p-5 lg:flex"><Logo />{links}{footer}</aside>
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 lg:hidden">
+        <Logo />
+        <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-lg p-2 hover:bg-raised"><Menu size={22} /></button>
+      </header>
+      {open && (
+        <div className="fixed inset-0 z-50 bg-black/60 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+          <aside className="pop flex h-full w-72 flex-col bg-surface p-5">
+            <div className="flex items-start justify-between"><Logo /><button onClick={() => setOpen(false)} aria-label="Close menu" className="rounded-lg p-1.5 hover:bg-raised"><X size={20} /></button></div>
+            {links}{footer}
+          </aside>
+        </div>
+      )}
+      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8"><div className="mx-auto max-w-6xl"><Outlet /></div></main>
+    </div>
+  );
+}
+
+===== END FILE: client\src\components\Layout.tsx =====
+
+===== BEGIN FILE: client\src\components\ui.tsx =====
+import { X } from "lucide-react";
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+
+export const Card = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
+  <div className={`rounded-xl border border-line bg-surface ${className}`}>{children}</div>
+);
+
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" };
+export function Button({ variant = "primary", className = "", ...p }: BtnProps) {
+  const v = { primary: "bg-accent text-white hover:brightness-110", ghost: "border border-line bg-raised text-ink hover:border-accent", danger: "bg-bad text-white hover:brightness-110" }[variant];
+  return <button {...p} className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${v} ${className}`} />;
+}
+
+const inputCls = "w-full rounded-lg border border-line bg-raised px-3 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none";
+export function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium text-muted">{label}</span>
+      {children}
+      {error && <span className="mt-1 block text-xs text-bad">{error}</span>}
+    </label>
+  );
+}
+export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={`${inputCls} ${p.className ?? ""}`} />;
+export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={`${inputCls} ${p.className ?? ""}`} />;
+
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="pop max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 sm:rounded-2xl">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-ink"><X size={18} /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export const ErrorText = ({ children }: { children?: string | null }) =>
+  children ? <div role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">{children}</div> : null;
+
+export const Spinner = () => <div className="flex justify-center p-10"><div className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-accent" /></div>;
+
+===== END FILE: client\src\components\ui.tsx =====
+
+===== BEGIN FILE: client\src\context\Auth.tsx =====
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { api, getToken, setLastEmail, setToken, setUnauthorizedHandler, type User } from "../lib/api";
+
+interface Ctx {
+  user: User | null; loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
+  logout: () => void; patchUser: (p: Partial<User>) => void;
+}
+const AuthCtx = createContext<Ctx>(null!);
+export const useAuth = () => useContext(AuthCtx);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(!!getToken());
+
+  const logout = useCallback(() => { setToken(null); setUser(null); }, []);
+  useEffect(() => { setUnauthorizedHandler(logout); }, [logout]);
+  useEffect(() => {
+    if (!getToken()) return;
+    api<{ user: User }>("GET", "/auth/me").then((r) => setUser(r.user)).catch(() => setToken(null)).finally(() => setLoading(false));
+  }, []);
+  useEffect(() => { document.documentElement.classList.toggle("light", user?.theme === "light"); }, [user?.theme]);
+
+  const finish = (r: { token: string; user: User }) => { setToken(r.token); setLastEmail(r.user.email); setUser(r.user); };
+  const value: Ctx = {
+    user, loading, logout,
+    login: async (email, password) => finish(await api("POST", "/auth/login", { email, password })),
+    register: async (name, email, password) => finish(await api("POST", "/auth/register", { name, email, password })),
+    patchUser: (p) => setUser((u) => (u ? { ...u, ...p } : u)),
+  };
+  return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
+}
+
+===== END FILE: client\src\context\Auth.tsx =====
+
+===== BEGIN FILE: client\src\index.css =====
+@import "tailwindcss";
+
+:root {
+  --bg: #0b1026; --surface: #121936; --raised: #1a2347; --line: #263059;
+  --ink: #eef0ff; --muted: #9aa3c7; --accent: #8b5cf6; --accent-ink: #ffffff;
+  --good: #34d399; --bad: #fb7185; --warn: #fbbf24;
+  color-scheme: dark;
+}
+:root.light {
+  --bg: #f4f5fb; --surface: #ffffff; --raised: #eef0fa; --line: #dfe2f2;
+  --ink: #141a3a; --muted: #5c6591; --accent: #7c3aed; --accent-ink: #ffffff;
+  --good: #059669; --bad: #e11d48; --warn: #b45309;
+  color-scheme: light;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-raised: var(--raised);
+  --color-line: var(--line); --color-ink: var(--ink); --color-muted: var(--muted);
+  --color-accent: var(--accent); --color-good: var(--good); --color-bad: var(--bad); --color-warn: var(--warn);
+  --font-sans: "Manrope", system-ui, sans-serif;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.pop { animation: pop .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } * { transition: none !important; } }
+
+===== END FILE: client\src\index.css =====
+
+===== BEGIN FILE: client\src\lib\api.ts =====
+const KEY = "pennywise_token"; // only the JWT lives in the browser; all financial data lives in the database
+const EMAIL_KEY = "pennywise_last_email";
+export const DATA_CHANGED_EVENT = "pennywise:data-changed";
+export const DATA_CHANGED_STORAGE_KEY = "pennywise_data_changed";
+export const getToken = () => localStorage.getItem(KEY);
+export const setToken = (t: string | null) => (t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY));
+export const getLastEmail = () => localStorage.getItem(EMAIL_KEY) ?? "";
+export const setLastEmail = (email: string) => localStorage.setItem(EMAIL_KEY, email);
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) { super(message); this.status = status; }
+}
+let onUnauthorized: () => void = () => {};
+export const setUnauthorizedHandler = (fn: () => void): void => { onUnauthorized = fn; };
+
+export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch("/api" + path, {
+      method,
+      headers: { "Content-Type": "application/json", ...(getToken() && { Authorization: `Bearer ${getToken()}` }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError("Can't reach the server. Check that the backend is running.", 0);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith("/auth/login")) onUnauthorized();
+    throw new ApiError(data.error ?? "Something went wrong.", res.status);
+  }
+  const resource = path.split("?")[0];
+  if (method !== "GET" && /^\/(transactions|demo-data|dashboard|analytics|budgets|goals|recurring|calendar|reports|categories)(\/|$)/.test(resource)) {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+      localStorage.setItem(DATA_CHANGED_STORAGE_KEY, `${Date.now()}-${Math.random()}`);
+    }
+  }
+  return data as T;
+}
+
+export interface User { id: string; name: string; email: string; currency: string; theme: "dark" | "light" }
+export interface Category { id: string; name: string; type: "INCOME" | "EXPENSE"; color: string }
+export interface Tx {
+  id: string; type: "INCOME" | "EXPENSE"; amount: number; description: string; date: string;
+  paymentMethod: string; category: { id: string; name: string; color: string };
+}
+export const PAYMENT_METHODS = ["Cash", "UPI", "Credit Card", "Debit Card", "Net Banking", "Wallet", "Other"];
+
+===== END FILE: client\src\lib\api.ts =====
+
+===== BEGIN FILE: client\src\lib\format.ts =====
+export function money(minor: number, currency: string) {
+  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(minor / 100);
+}
+export const minorToInput = (m: number) => (m / 100).toFixed(2);
+export function fmtDate(d: string) {
+  return new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+export const todayStr = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+export function shiftMonth(ym: string, delta: number) {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+export const monthLabel = (ym: string) => new Date(ym + "-01T00:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+
+===== END FILE: client\src\lib\format.ts =====
+
+===== BEGIN FILE: client\src\lib\useDataRefresh.ts =====
+import { useEffect } from "react";
+import { DATA_CHANGED_EVENT, DATA_CHANGED_STORAGE_KEY } from "./api";
+
+export function useDataRefresh(refresh: () => void | Promise<void>) {
+  useEffect(() => {
+    const handleChange = () => { void refresh(); };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === DATA_CHANGED_STORAGE_KEY) handleChange();
+    };
+    window.addEventListener(DATA_CHANGED_EVENT, handleChange);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener(DATA_CHANGED_EVENT, handleChange);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [refresh]);
+}
+
+===== END FILE: client\src\lib\useDataRefresh.ts =====
+
+===== BEGIN FILE: client\src\main.tsx =====
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import "./index.css";
+import App from "./App";
+import { AuthProvider } from "./context/Auth";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode><BrowserRouter><AuthProvider><App /></AuthProvider></BrowserRouter></StrictMode>
+);
+
+===== END FILE: client\src\main.tsx =====
+
+===== BEGIN FILE: client\src\pages\AuthPage.tsx =====
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/Auth";
+import { Button, ErrorText, Field, Input } from "../components/ui";
+import { Logo } from "../components/Layout";
+import { getLastEmail } from "../lib/api";
+
+export default function AuthPage({ mode }: { mode: "login" | "register" }) {
+  const { login, register } = useAuth();
+  const nav = useNavigate();
+  const [f, setF] = useState({ name: "", email: getLastEmail(), password: "" });
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const isReg = mode === "register";
+
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setErr(null); setBusy(true);
+    try {
+      if (isReg) await register(f.name, f.email, f.password); else await login(f.email, f.password);
+      nav("/");
+    } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <div className="hidden flex-col justify-between bg-gradient-to-br from-[#1b1450] via-[#2a1a78] to-[#0b1026] p-12 text-white lg:flex">
+        <Logo />
+        <div>
+          <p className="text-5xl font-extrabold leading-tight tracking-tight">Know where<br />every rupee went.</p>
+          <p className="mt-4 max-w-md text-lg text-white/70">Track income and spending, see your balance and savings rate, and stay on top of your month.</p>
+        </div>
+        <p className="text-sm text-white/50">BGI CodeCraft 2K26</p>
+      </div>
+      <div className="flex items-center justify-center p-6">
+        <form onSubmit={submit} className="w-full max-w-sm space-y-4" noValidate>
+          <div className="mb-6 lg:hidden"><Logo /></div>
+          <h1 className="text-2xl font-extrabold">{isReg ? "Create your account" : "Welcome back"}</h1>
+          <ErrorText>{err}</ErrorText>
+          {isReg && <Field label="Name"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" required /></Field>}
+          <Field label="Email"><Input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" required /></Field>
+          <Field label="Password"><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={isReg ? "new-password" : "current-password"} required /></Field>
+          {isReg && <p className="-mt-2 text-xs text-muted">At least 8 characters, with a letter and a number.</p>}
+          <Button type="submit" disabled={busy} className="w-full">{busy ? "Please wait…" : isReg ? "Create account" : "Log in"}</Button>
+          <p className="text-center text-sm text-muted">
+            {isReg ? "Already have an account?" : "New to PennyWise?"}{" "}
+            <Link className="font-semibold text-accent hover:underline" to={isReg ? "/login" : "/register"}>{isReg ? "Log in" : "Create an account"}</Link>
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+===== END FILE: client\src\pages\AuthPage.tsx =====
+
+===== BEGIN FILE: client\src\pages\Dashboard.tsx =====
+import { ArrowDownRight, ArrowUpRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleDollarSign, Search, Settings2, Wallet } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { api, type Tx } from "../lib/api";
+import { useDataRefresh } from "../lib/useDataRefresh";
+import { useAuth } from "../context/Auth";
+import { fmtDate, money, monthLabel, shiftMonth, todayStr } from "../lib/format";
+import { Button, Card, ErrorText, Field, Input, Modal, Spinner } from "../components/ui";
+
+interface Dash {
+  month: string; totalBalance: number; totalIncome: number; totalExpense: number;
+  monthIncome: number; monthExpense: number; monthlySavings: number; savingsRate: number | null;
+  topCategory: { name: string; color: string; amount: number } | null;
+  budget: { amount: number; spent: number; remaining: number; percent: number } | null;
+  recent: Tx[];
+}
+interface Analytics {
+  monthly: { month: string; income: number; expense: number }[];
+  categorySpending: { name: string; color: string; amount: number }[];
+}
+interface CalendarData {
+  days: Record<string, { income: number; expense: number; count: number }>;
+}
+interface DashboardData { dashboard: Dash; analytics: Analytics; calendar: CalendarData }
+
+export default function Dashboard() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const currency = user!.currency;
+  const [month, setMonth] = useState(todayStr().slice(0, 7));
+  const [search, setSearch] = useState("");
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [editBudget, setEditBudget] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(todayStr());
+
+  const load = useCallback(async () => {
+    setErr(null);
+    try {
+      const [dashboard, analytics, calendar] = await Promise.all([
+        api<Dash>("GET", `/dashboard?month=${month}`),
+        api<Analytics>("GET", `/analytics?month=${month}`),
+        api<CalendarData>("GET", `/calendar?month=${month}`),
+      ]);
+      setData({ dashboard, analytics, calendar });
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  }, [month]);
+  useEffect(() => { load(); }, [load]);
+  useDataRefresh(load);
+
+  if (err) return <ErrorText>{err}</ErrorText>;
+  if (!data) return <Spinner />;
+  const d = data.dashboard;
+  const isEmpty = d.recent.length === 0;
+  const day = selectedDate.startsWith(month) ? selectedDate : `${month}-01`;
+  const selectedDay = data.calendar.days[day];
+  const categoryTotal = data.analytics.categorySpending.reduce((sum, item) => sum + item.amount, 0);
+  const categoryRows = data.analytics.categorySpending.slice(0, 5).map((item) => ({
+    ...item, percent: categoryTotal ? (item.amount / categoryTotal) * 100 : 0,
+  }));
+  const chartRows = data.analytics.monthly.map((item) => ({
+    ...item,
+    label: monthLabel(item.month).split(" ")[0].slice(0, 3),
+    savings: item.income - item.expense,
+  }));
+  const [year, monthNumber] = month.split("-").map(Number);
+  const monthDays = new Date(year, monthNumber, 0).getDate();
+  const firstDay = new Date(year, monthNumber - 1, 1).getDay();
+  const calendarCells = [
+    ...Array.from({ length: firstDay }, (_, index) => ({ key: `blank-${index}`, date: "", summary: undefined })),
+    ...Array.from({ length: monthDays }, (_, index) => {
+      const date = `${month}-${String(index + 1).padStart(2, "0")}`;
+      return { key: date, date, summary: data.calendar.days[date] };
+    }),
+  ];
+  const compact = (value: number) => new Intl.NumberFormat("en-IN", {
+    style: "currency", currency, notation: "compact", maximumFractionDigits: 1,
+  }).format(value / 100);
+  const hasSampleData = d.recent.some((transaction) => transaction.description.startsWith("[Sample] "));
+
+  return (
+    <div className="space-y-5 lg:space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-accent/15 text-accent"><Wallet size={21} /></div>
+          <div><h1 className="text-2xl font-extrabold tracking-tight">Dashboard</h1><p className="text-sm text-muted">Good to see you, {user!.name.split(" ")[0]}.</p></div>
+        </div>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <form className="relative min-w-0 flex-1 sm:w-64 sm:flex-none" onSubmit={(event) => {
+            event.preventDefault();
+            if (search.trim()) navigate(`/transactions?search=${encodeURIComponent(search.trim())}`);
+          }}>
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <Input aria-label="Search transactions" placeholder="Search transactions…" value={search} onChange={(event) => setSearch(event.target.value)} className="!py-2 !pl-9" />
+          </form>
+          <Link to="/notifications" aria-label="Notifications" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:border-accent hover:text-ink"><Bell size={18} /></Link>
+          <Link to="/settings" aria-label="Profile settings" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-bold text-white shadow-md shadow-accent/20">{user!.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</Link>
+        </div>
+      </header>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">Your personal finance overview.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2"><span className="text-xs text-muted">Monthly savings</span><strong className={`num text-sm ${d.monthlySavings < 0 ? "text-bad" : "text-good"}`}>{money(d.monthlySavings, currency)}</strong>{d.savingsRate !== null && <span className="text-[10px] text-muted">{d.savingsRate}%</span>}</div>
+          <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
+            <button aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="rounded-lg p-1.5 text-muted transition hover:bg-raised hover:text-ink"><ChevronLeft size={18} /></button>
+            <span className="min-w-36 text-center text-sm font-semibold">{monthLabel(month)}</span>
+            <button aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))} className="rounded-lg p-1.5 text-muted transition hover:bg-raised hover:text-ink"><ChevronRight size={18} /></button>
+          </div>
+        </div>
+      </div>
+
+      {isEmpty ? (
+        <Card className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-accent/40 bg-gradient-to-r from-accent/10 to-transparent p-5">
+          <div><p className="font-semibold">Start with a clear picture of your money.</p><p className="mt-1 text-sm text-muted">Add your first transaction or load labeled sample activity to explore PennyWise.</p>{notice && <p role="status" className="mt-2 text-xs text-good">{notice} Sample entries are labeled for easy identification.</p>}</div>
+          <div className="flex flex-wrap gap-2"><Button variant="ghost" onClick={async () => { setErr(null); setNotice(null); try { const result = await api<{ transactions: number }>("POST", "/demo-data"); setNotice(`${result.transactions} sample transactions added.`); } catch (e) { setErr((e as Error).message); } }}>Load sample data</Button><Link to="/transactions?add=1"><Button>Add a transaction</Button></Link></div>
+        </Card>
+      ) : hasSampleData ? (
+        <Card className="rounded-2xl border-accent/30 bg-accent/5 px-4 py-3 text-sm text-muted">Sample activity is clearly labeled. <Link to="/transactions" className="font-semibold text-accent hover:underline">Review or remove it in Transactions</Link>.</Card>
+      ) : null}
+      <ErrorText>{err}</ErrorText>
+
+      <section aria-label="Financial summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <SummaryCard title="Total balance" value={money(d.totalBalance, currency)} icon={<CircleDollarSign size={19} />} accent>
+          <div className={`mt-3 flex items-center gap-1.5 text-xs ${d.totalBalance < 0 ? "text-bad" : "text-good"}`}><ArrowUpRight size={14} /> Income less expenses</div>
+        </SummaryCard>
+        <SummaryCard title="Income" value={money(d.monthIncome, currency)} icon={<ArrowDownRight size={19} />} caption="This month" tone="text-good" />
+        <SummaryCard title="Expenses" value={money(d.monthExpense, currency)} icon={<ArrowUpRight size={19} />} caption="This month" tone="text-bad" />
+        <Card className="rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm text-muted"><Settings2 size={17} />Monthly limit</div><button onClick={() => setEditBudget(true)} className="text-xs font-semibold text-accent hover:underline">{d.budget ? "Edit" : "Set limit"}</button></div>
+          {d.budget ? <><div className="num mt-3"><strong className="block text-lg font-extrabold">{money(d.budget.spent, currency)}</strong><span className="mt-0.5 block text-xs text-muted">of {money(d.budget.amount, currency)}</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-raised"><div className={`h-full rounded-full ${d.budget.percent >= 90 ? "bg-bad" : d.budget.percent >= 70 ? "bg-warn" : "bg-accent"}`} style={{ width: `${Math.min(d.budget.percent, 100)}%` }} /></div><p className="mt-2 text-xs text-muted">{d.budget.remaining >= 0 ? `${money(d.budget.remaining, currency)} remaining` : `${money(-d.budget.remaining, currency)} over limit`}</p></> : <p className="mt-3 text-sm text-muted">Set a monthly budget to track progress.</p>}
+        </Card>
+      </section>
+
+      <section aria-label="Spending and activity" className="grid gap-4 xl:grid-cols-12">
+        <Card className="rounded-2xl p-4 sm:p-5 xl:col-span-3">
+          <div className="flex items-start justify-between"><div><h2 className="font-bold">Expense breakdown</h2><p className="mt-1 text-xs text-muted">Where your money went</p></div><Link to="/analytics" aria-label="View analytics" className="text-xs font-semibold text-accent hover:underline">Details</Link></div>
+          {categoryRows.length ? <>
+            <div className="relative mx-auto mt-2 h-48 max-w-56">
+              <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={categoryRows} dataKey="amount" nameKey="name" innerRadius={58} outerRadius={82} paddingAngle={4} stroke="none">{categoryRows.map((item) => <Cell key={item.name} fill={item.color} />)}</Pie><Tooltip formatter={(value) => money(Number(value), currency)} contentStyle={{ background: "var(--surface)", borderColor: "var(--line)", borderRadius: 12 }} /></PieChart></ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><strong className="num text-lg">{money(categoryTotal, currency)}</strong><span className="text-xs text-muted">spent</span></div>
+            </div>
+            <div className="mt-2 space-y-2">{categoryRows.slice(0, 4).map((item) => <div key={item.name} className="flex items-center gap-2 text-xs"><span className="h-2 w-2 rounded-full" style={{ background: item.color }} /><span className="min-w-0 flex-1 truncate text-muted">{item.name}</span><span className="num font-semibold">{Math.round(item.percent)}%</span></div>)}</div>
+          </> : <div className="grid h-56 place-items-center text-center text-sm text-muted">No expenses in this month yet.</div>}
+        </Card>
+
+        <Card className="rounded-2xl p-4 sm:p-5 xl:col-span-6">
+          <div className="flex items-start justify-between gap-3"><div><h2 className="font-bold">Cash flow</h2><p className="mt-1 text-xs text-muted">Income and spending over six months</p></div><Link to="/analytics" className="text-xs font-semibold text-accent hover:underline">Analytics</Link></div>
+          <div className="mt-4 h-64">
+            <ResponsiveContainer width="100%" height="100%"><LineChart data={chartRows} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}><CartesianGrid stroke="var(--line)" strokeDasharray="3 5" vertical={false} /><XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 10 }} tickFormatter={compact} /><Tooltip formatter={(value) => money(Number(value), currency)} contentStyle={{ background: "var(--surface)", borderColor: "var(--line)", borderRadius: 12 }} /><Line type="monotone" dataKey="expense" name="Expenses" stroke="#c04be2" strokeWidth={2.5} dot={{ r: 3, fill: "#c04be2" }} activeDot={{ r: 5 }} /><Line type="monotone" dataKey="income" name="Income" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3, fill: "#8b5cf6" }} activeDot={{ r: 5 }} /></LineChart></ResponsiveContainer>
+          </div>
+          <div className="mt-1 flex justify-center gap-5 text-xs text-muted"><span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#c04be2]" /> Expenses</span><span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-accent" /> Income</span></div>
+        </Card>
+
+        <div className="space-y-4 xl:col-span-3">
+          <Card className="rounded-2xl p-4">
+            <div className="flex items-center justify-between"><div className="flex items-center gap-2"><CalendarDays size={17} className="text-accent" /><h2 className="font-bold">Calendar</h2></div><Link to="/calendar" className="text-xs font-semibold text-accent hover:underline">View month</Link></div>
+            <div className="mt-3 grid grid-cols-7 gap-y-1 text-center text-[10px] font-semibold text-muted">{["S", "M", "T", "W", "T", "F", "S"].map((label, index) => <span key={`${label}-${index}`} className="py-1">{label}</span>)}
+              {calendarCells.map((cell) => cell.date ? <button key={cell.key} aria-label={`${cell.date}${cell.summary ? `, ${cell.summary.count} transactions` : ""}`} aria-pressed={day === cell.date} onClick={() => setSelectedDate(cell.date)} className={`relative mx-auto grid h-7 w-7 place-items-center rounded-full text-xs ${day === cell.date ? "bg-accent font-bold text-white" : "text-ink hover:bg-raised"}`}>{Number(cell.date.slice(-2))}{cell.summary && <span className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-fuchsia-400" />}</button> : <span key={cell.key} />)}
+            </div>
+            <p className="mt-2 border-t border-line pt-2 text-xs text-muted">{fmtDate(day)} · {selectedDay ? `${selectedDay.count} transactions` : "No transactions"}</p>
+          </Card>
+          <Card className="rounded-2xl p-4">
+            <div className="mb-2 flex items-center justify-between"><h2 className="font-bold">Recent activity</h2><Link to="/transactions" className="text-xs font-semibold text-accent hover:underline">See all</Link></div>
+            {d.recent.length ? <ul className="divide-y divide-line">{d.recent.slice(0, 5).map((transaction) => <li key={transaction.id} className="flex items-center gap-2.5 py-2.5 first:pt-1">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent"><Wallet size={15} /></span><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{transaction.description}</p><p className="truncate text-[10px] text-muted">{transaction.category.name} · {fmtDate(transaction.date)}</p></div><span className={`num shrink-0 text-xs font-bold ${transaction.type === "INCOME" ? "text-good" : ""}`}>{transaction.type === "INCOME" ? "+" : "−"}{money(transaction.amount, currency)}</span>
+            </li>)}</ul> : <p className="py-6 text-center text-sm text-muted">No transactions yet.</p>}
+          </Card>
+        </div>
+      </section>
+
+      <section aria-label="Category and savings statistics" className="grid gap-4 lg:grid-cols-2">
+        <Card className="rounded-2xl p-4 sm:p-5">
+          <div className="flex items-start justify-between"><div><h2 className="font-bold">Top categories</h2><p className="mt-1 text-xs text-muted">Your biggest expense areas this month</p></div><Link to="/budgets" className="text-xs font-semibold text-accent hover:underline">Manage limits</Link></div>
+          {categoryRows.length ? <div className="mt-5 space-y-4">{categoryRows.map((item) => <div key={item.name}><div className="mb-1.5 flex items-center justify-between gap-3 text-xs"><span className="flex min-w-0 items-center gap-2 font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />{item.name}</span><span className="num text-muted">{money(item.amount, currency)}</span></div><div className="h-2 overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full" style={{ width: `${item.percent}%`, background: item.color }} /></div></div>)}</div> : <p className="py-12 text-center text-sm text-muted">Category insights will appear when you add expenses.</p>}
+        </Card>
+        <Card className="rounded-2xl p-4 sm:p-5">
+          <div className="flex items-start justify-between"><div><h2 className="font-bold">Monthly savings</h2><p className="mt-1 text-xs text-muted">Income minus expenses</p></div><span className="rounded-lg bg-good/10 px-2.5 py-1 text-xs font-semibold text-good">{d.savingsRate === null ? "—" : `${d.savingsRate}% rate`}</span></div>
+          <div className="mt-4 h-52"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartRows} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}><CartesianGrid stroke="var(--line)" strokeDasharray="3 5" vertical={false} /><XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 11 }} /><YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--muted)", fontSize: 10 }} tickFormatter={compact} /><Tooltip formatter={(value) => money(Number(value), currency)} contentStyle={{ background: "var(--surface)", borderColor: "var(--line)", borderRadius: 12 }} /><Bar dataKey="savings" name="Savings" fill="#8b5cf6" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
+        </Card>
+      </section>
+
+      {editBudget && <BudgetModal month={d.month} current={d.budget?.amount} onClose={() => setEditBudget(false)} onSaved={() => setEditBudget(false)} />}
+    </div>
+  );
+}
+
+function SummaryCard({ title, value, icon, caption, tone = "text-ink", accent = false, children }: { title: string; value: string; icon: React.ReactNode; caption?: string; tone?: string; accent?: boolean; children?: React.ReactNode }) {
+  return <Card className={`rounded-2xl p-4 sm:p-5 ${accent ? "border-accent/40 bg-gradient-to-br from-accent/15 via-surface to-surface" : ""}`}>
+    <div className="flex items-center justify-between"><span className="text-sm text-muted">{title}</span><span className={`grid h-9 w-9 place-items-center rounded-xl ${accent ? "bg-accent/20 text-accent" : "bg-raised text-muted"}`}>{icon}</span></div>
+    <p className={`num mt-3 truncate text-2xl font-extrabold tracking-tight ${tone}`}>{value}</p>
+    {caption && <p className="mt-1 text-xs text-muted">{caption}</p>}
+    {children}
+  </Card>;
+}
+
+function BudgetModal({ month, current, onClose, onSaved }: { month: string; current?: number; onClose: () => void; onSaved: () => void | Promise<void> }) {
+  const [value, setValue] = useState(current ? String(current / 100) : "");
+  const [error, setError] = useState<string | null>(null);
+  return <Modal title={`Monthly limit · ${monthLabel(month)}`} onClose={onClose}>
+    <form className="space-y-4" onSubmit={async (event) => {
+      event.preventDefault(); setError(null);
+      try { await api("PUT", "/dashboard/budget", { month, amount: value }); await onSaved(); }
+      catch (e) { setError((e as Error).message); }
+    }}>
+      <ErrorText>{error}</ErrorText>
+      <Field label="Monthly budget"><Input type="number" step="0.01" min="0.01" value={value} onChange={(event) => setValue(event.target.value)} autoFocus required /></Field>
+      <Button type="submit" className="w-full">Save budget</Button>
+    </form>
+  </Modal>;
+}
+
+===== END FILE: client\src\pages\Dashboard.tsx =====
+
+===== BEGIN FILE: client\src\pages\Features.tsx =====
+import { useCallback, useEffect, useState } from "react";
+import { ArrowDownRight, ArrowUpRight, Bell, CalendarDays, Check, ChevronLeft, ChevronRight, Download, Plus, Target, Trash2 } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useAuth } from "../context/Auth";
+import { Button, Card, ErrorText, Field, Input, Modal, Select, Spinner } from "../components/ui";
+import { api, PAYMENT_METHODS, type Category } from "../lib/api";
+import { useDataRefresh } from "../lib/useDataRefresh";
+import { fmtDate, money, monthLabel, shiftMonth, todayStr } from "../lib/format";
+
+type Summary = { month: string; monthly: { month: string; income: number; expense: number }[]; categorySpending: { name: string; color: string; amount: number }[]; dailyAverage: number; topCategory: { name: string; amount: number } | null; savingsRate: number | null; insights: string[]; noSpend: { currentStreak: number; longestStreak: number } };
+type Goal = { id: string; name: string; targetAmount: number; currentAmount: number; deadline: string | null; completed: boolean };
+type Recurring = { id: string; type: "INCOME" | "EXPENSE"; amount: number; description: string; paymentMethod: string; frequency: string; nextDueDate: string; active: boolean; category: Category };
+type Notice = { id: string; title: string; message: string; type: string; read: boolean; createdAt: string };
+const amountInput = (minor: number) => (minor / 100).toFixed(2);
+
+function PageTitle({ title, subtitle }: { title: string; subtitle: string }) {
+  return <div><h1 className="text-2xl font-extrabold">{title}</h1><p className="text-sm text-muted">{subtitle}</p></div>;
+}
+function MonthPicker({ month, change }: { month: string; change: (month: string) => void }) {
+  return <div className="flex items-center gap-1 rounded-lg border border-line bg-surface p-1">
+    <button aria-label="Previous month" onClick={() => change(shiftMonth(month, -1))} className="rounded-md p-1.5 hover:bg-raised"><ChevronLeft size={18} /></button>
+    <span className="min-w-36 text-center text-sm font-semibold">{monthLabel(month)}</span>
+    <button aria-label="Next month" onClick={() => change(shiftMonth(month, 1))} className="rounded-md p-1.5 hover:bg-raised"><ChevronRight size={18} /></button>
+  </div>;
+}
+
+export function Analytics() {
+  const { user } = useAuth();
+  const [month, setMonth] = useState(todayStr().slice(0, 7));
+  const [data, setData] = useState<Summary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => api<Summary>("GET", `/analytics?month=${month}`).then(setData).catch((e) => setError(e.message)), [month]);
+  useEffect(() => { load(); }, [load]);
+  useDataRefresh(load);
+  if (error) return <ErrorText>{error}</ErrorText>;
+  if (!data) return <Spinner />;
+  const chartData = data.monthly.map((item) => ({ ...item, savings: item.income - item.expense, label: monthLabel(item.month).split(" ")[0] }));
+  return <div className="space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-3"><PageTitle title="Financial analytics" subtitle="Your spending patterns, based on your transactions." /><MonthPicker month={month} change={setMonth} /></div>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Metric title="Average daily spend" value={money(data.dailyAverage, user!.currency)} />
+      <Metric title="Savings rate" value={data.savingsRate === null ? "—" : `${data.savingsRate}%`} />
+      <Metric title="Top category" value={data.topCategory?.name ?? "—"} />
+      <Metric title="No-spend streak" value={`${data.noSpend.currentStreak} days`} caption={`Best: ${data.noSpend.longestStreak} days`} />
+    </div>
+    <div className="grid gap-5 lg:grid-cols-5">
+      <Card className="p-5 lg:col-span-3"><h2 className="mb-4 font-bold">Income vs expenses</h2><div className="h-72">
+        <ResponsiveContainer width="100%" height="100%"><BarChart data={chartData}><CartesianGrid stroke="var(--line)" strokeDasharray="3 3" /><XAxis dataKey="label" stroke="var(--muted)" /><YAxis stroke="var(--muted)" tickFormatter={(value) => `${Math.round(value / 1000)}k`} /><Tooltip formatter={(value) => money(Number(value), user!.currency)} contentStyle={{ background: "var(--surface)", borderColor: "var(--line)", borderRadius: 12 }} /><Bar dataKey="income" name="Income" fill="#34d399" radius={[4, 4, 0, 0]} /><Bar dataKey="expense" name="Expenses" fill="#8b5cf6" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer>
+      </div></Card>
+      <Card className="p-5 lg:col-span-2"><h2 className="mb-4 font-bold">Spending by category</h2>{data.categorySpending.length ? <div className="h-72">
+        <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={data.categorySpending} dataKey="amount" nameKey="name" innerRadius={58} outerRadius={94} paddingAngle={3}>{data.categorySpending.map((item) => <Cell key={item.name} fill={item.color} />)}</Pie><Tooltip formatter={(value) => money(Number(value), user!.currency)} contentStyle={{ background: "var(--surface)", borderColor: "var(--line)", borderRadius: 12 }} /></PieChart></ResponsiveContainer>
+      </div> : <p className="py-16 text-center text-sm text-muted">No expenses in this month yet.</p>}</Card>
+    </div>
+    <Card className="p-5"><h2 className="mb-4 font-bold">Spending trend</h2><div className="h-64">
+      <ResponsiveContainer width="100%" height="100%"><LineChart data={chartData}><CartesianGrid stroke="var(--line)" strokeDasharray="3 3" /><XAxis dataKey="label" stroke="var(--muted)" /><YAxis stroke="var(--muted)" tickFormatter={(value) => `${Math.round(value / 1000)}k`} /><Tooltip formatter={(value) => money(Number(value), user!.currency)} contentStyle={{ background: "var(--surface)", borderColor: "var(--line)", borderRadius: 12 }} /><Line type="monotone" dataKey="expense" name="Expenses" stroke="#8b5cf6" strokeWidth={3} dot={{ fill: "#8b5cf6" }} /><Line type="monotone" dataKey="savings" name="Savings" stroke="#34d399" strokeWidth={2} dot={{ fill: "#34d399" }} /></LineChart></ResponsiveContainer>
+    </div></Card>
+    <Card className="p-5"><h2 className="mb-3 font-bold">Smart spending insights</h2><ul className="space-y-2">{data.insights.map((item) => <li key={item} className="flex gap-2 text-sm text-muted"><span className="text-accent">✦</span>{item}</li>)}</ul></Card>
+  </div>;
+}
+function Metric({ title, value, caption }: { title: string; value: string; caption?: string }) {
+  return <Card className="p-5"><p className="text-sm text-muted">{title}</p><p className="num mt-2 truncate text-2xl font-extrabold">{value}</p>{caption && <p className="mt-1 text-xs text-muted">{caption}</p>}</Card>;
+}
+
+type BudgetData = { month: string; total: { amount: number; spent: number } | null; categories: { id: string; categoryId: string; category: Category; limit: number; spent: number; remaining: number; percent: number }[] };
+export function Budgets() {
+  const { user } = useAuth();
+  const [month, setMonth] = useState(todayStr().slice(0, 7));
+  const [data, setData] = useState<BudgetData | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState<{ categoryId: string; amount: string } | null>(null);
+  const load = useCallback(() => api<BudgetData>("GET", `/budgets?month=${month}`).then(setData).catch((e) => setError(e.message)), [month]);
+  useEffect(() => { load(); api<Category[]>("GET", "/categories").then(setCategories).catch((e) => setError(e.message)); }, [load]);
+  useDataRefresh(load);
+  if (error) return <ErrorText>{error}</ErrorText>;
+  if (!data) return <Spinner />;
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-end justify-between gap-3"><PageTitle title="Budget planner" subtitle="Set category limits and keep your spending on track." /><MonthPicker month={month} change={setMonth} /></div>
+    {data.total && <Card className="p-5"><div className="flex justify-between text-sm"><span className="font-semibold">Overall monthly budget</span><span className="num text-muted">{money(data.total.spent, user!.currency)} / {money(data.total.amount, user!.currency)}</span></div><div className="mt-3 h-2.5 overflow-hidden rounded-full bg-raised"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(data.total.spent / data.total.amount * 100, 100)}%` }} /></div></Card>}
+    <div className="flex items-center justify-between"><h2 className="font-bold">Category budgets</h2><Button onClick={() => setForm({ categoryId: "", amount: "" })}><Plus size={17} /> Set limit</Button></div>
+    {data.categories.length ? <div className="grid gap-3 md:grid-cols-2">{data.categories.map((item) => <Card key={item.id} className="p-5">
+      <div className="flex justify-between gap-3"><div className="flex items-center gap-2 font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: item.category.color }} />{item.category.name}</div><span className={`text-xs font-semibold ${item.percent >= 100 ? "text-bad" : item.percent >= 70 ? "text-warn" : "text-good"}`}>{item.percent}%</span></div>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-raised"><div className={`h-full rounded-full ${item.percent >= 90 ? "bg-bad" : item.percent >= 70 ? "bg-warn" : "bg-good"}`} style={{ width: `${Math.min(item.percent, 100)}%` }} /></div>
+      <p className="num mt-2 text-xs text-muted">{money(item.spent, user!.currency)} spent · {item.remaining >= 0 ? `${money(item.remaining, user!.currency)} remaining` : `${money(-item.remaining, user!.currency)} over limit`}</p>
+      <Button variant="ghost" className="mt-3 !px-3 !py-1.5" onClick={() => setForm({ categoryId: item.categoryId, amount: amountInput(item.limit) })}>Edit limit</Button>
+    </Card>)}</div> : <Card className="p-8 text-center text-sm text-muted">No category limits for this month. Add one to start tracking.</Card>}
+    {form && <Modal title="Category spending limit" onClose={() => setForm(null)}><form className="space-y-4" onSubmit={async (event) => {
+      event.preventDefault(); setError(null);
+      try { await api("PUT", "/budgets/category", { ...form, month }); setForm(null); } catch (e) { setError((e as Error).message); }
+    }}><ErrorText>{error}</ErrorText><Field label="Expense category"><Select required value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}><option value="">Select…</option>{categories.filter((c) => c.type === "EXPENSE").map((c) => <option value={c.id} key={c.id}>{c.name}</option>)}</Select></Field><Field label="Monthly limit"><Input required type="number" min="0.01" step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field><Button className="w-full">Save limit</Button></form></Modal>}
+  </div>;
+}
+
+export function SavingsGoals() {
+  const { user } = useAuth();
+  const [goals, setGoals] = useState<Goal[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState<{ id?: string; name: string; targetAmount: string; deadline: string } | null>(null);
+  const [contribute, setContribute] = useState<{ id: string; action: "ADD" | "WITHDRAW"; amount: string } | null>(null);
+  const load = useCallback(() => api<Goal[]>("GET", "/goals").then(setGoals).catch((e) => setError(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  useDataRefresh(load);
+  if (error && !goals) return <ErrorText>{error}</ErrorText>;
+  if (!goals) return <Spinner />;
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault(); if (!form) return;
+    try { await api(form.id ? "PUT" : "POST", form.id ? `/goals/${form.id}` : "/goals", form); setForm(null); setError(null); } catch (e) { setError((e as Error).message); }
+  };
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-end justify-between gap-3"><PageTitle title="Savings goals" subtitle="Give your savings a destination." /><Button onClick={() => setForm({ name: "", targetAmount: "", deadline: "" })}><Plus size={17} /> Create goal</Button></div>
+    <ErrorText>{error}</ErrorText>
+    {goals.length ? <div className="grid gap-4 md:grid-cols-2">{goals.map((goal) => {
+      const percent = Math.min(100, Math.round(goal.currentAmount / goal.targetAmount * 100));
+      return <Card key={goal.id} className="p-5"><div className="flex items-start gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-accent/15 text-accent"><Target size={20} /></div><div className="min-w-0 flex-1"><div className="flex justify-between gap-2"><h2 className="truncate font-bold">{goal.name}</h2><button aria-label={`Delete ${goal.name}`} onClick={async () => { try { await api("DELETE", `/goals/${goal.id}`); } catch (e) { setError((e as Error).message); } }} className="text-muted hover:text-bad"><Trash2 size={17} /></button></div><p className="text-xs text-muted">{goal.deadline ? `Target date ${fmtDate(goal.deadline)}` : "No target date"}</p></div></div>
+        <div className="mt-5 flex items-baseline justify-between"><strong className="num text-xl">{money(goal.currentAmount, user!.currency)}</strong><span className="num text-sm text-muted">of {money(goal.targetAmount, user!.currency)}</span></div><div className="mt-2 h-2.5 overflow-hidden rounded-full bg-raised"><div className={`h-full rounded-full ${goal.completed ? "bg-good" : "bg-accent"}`} style={{ width: `${percent}%` }} /></div><p className="mt-1 text-xs text-muted">{goal.completed ? "Goal completed" : `${money(Math.max(0, goal.targetAmount - goal.currentAmount), user!.currency)} to go · ${percent}%`}</p>
+        <div className="mt-4 flex gap-2"><Button disabled={goal.completed} onClick={() => setContribute({ id: goal.id, action: "ADD", amount: "" })}><ArrowUpRight size={16} /> Add savings</Button><Button variant="ghost" disabled={goal.currentAmount === 0} onClick={() => setContribute({ id: goal.id, action: "WITHDRAW", amount: "" })}><ArrowDownRight size={16} /> Withdraw</Button></div>
+      </Card>;
+    })}</div> : <Card className="p-8 text-center text-sm text-muted">Create your first savings goal to start tracking progress.</Card>}
+    {form && <Modal title={form.id ? "Edit savings goal" : "Create savings goal"} onClose={() => setForm(null)}><form className="space-y-4" onSubmit={save}><ErrorText>{error}</ErrorText><Field label="Goal name"><Input required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field><Field label="Target amount"><Input required type="number" min="0.01" step="0.01" value={form.targetAmount} onChange={(e) => setForm({ ...form, targetAmount: e.target.value })} /></Field><Field label="Target date (optional)"><Input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></Field><Button className="w-full">Save goal</Button></form></Modal>}
+    {contribute && <Modal title={contribute.action === "ADD" ? "Add savings" : "Withdraw savings"} onClose={() => setContribute(null)}><form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); try { await api("POST", `/goals/${contribute.id}/contribution`, contribute); setContribute(null); setError(null); } catch (x) { setError((x as Error).message); } }}><ErrorText>{error}</ErrorText><Field label="Amount"><Input required type="number" min="0.01" step="0.01" value={contribute.amount} onChange={(e) => setContribute({ ...contribute, amount: e.target.value })} /></Field><Button className="w-full">Confirm</Button></form></Modal>}
+  </div>;
+}
+
+export function RecurringExpenses() {
+  const { user } = useAuth();
+  const [items, setItems] = useState<Recurring[] | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState<(Partial<Recurring> & { amountText?: string; categoryId?: string }) | null>(null);
+  const load = useCallback(() => api<Recurring[]>("GET", "/recurring").then(setItems).catch((e) => setError(e.message)), []);
+  useEffect(() => { load(); api<Category[]>("GET", "/categories").then(setCategories).catch((e) => setError(e.message)); }, [load]);
+  useDataRefresh(load);
+  if (!items) return error ? <ErrorText>{error}</ErrorText> : <Spinner />;
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-end justify-between gap-3"><PageTitle title="Recurring payments" subtitle="Keep track of subscriptions and scheduled income." /><Button onClick={() => setForm({ type: "EXPENSE", amountText: "", description: "", paymentMethod: "UPI", frequency: "MONTHLY", nextDueDate: todayStr(), active: true })}><Plus size={17} /> Add recurring</Button></div>
+    <ErrorText>{error}</ErrorText>
+    {items.length ? <Card className="divide-y divide-line">{items.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-4">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/15 text-accent"><CalendarDays size={19} /></span><div className="min-w-0 flex-1"><p className="font-semibold">{item.description}</p><p className="text-xs text-muted">{item.category.name} · {item.frequency.toLowerCase()} · Due {fmtDate(item.nextDueDate)}</p></div>
+      <p className={`num font-bold ${item.type === "INCOME" ? "text-good" : ""}`}>{item.type === "INCOME" ? "+" : "−"}{money(item.amount, user!.currency)}</p>
+      <Button disabled={!item.active} onClick={async () => { try { await api("POST", `/recurring/${item.id}/complete`, {}); setError(null); } catch (e) { setError((e as Error).message); } }}><Check size={16} /> Mark paid</Button>
+      <button aria-label={`Delete ${item.description}`} onClick={async () => { try { await api("DELETE", `/recurring/${item.id}`); } catch (e) { setError((e as Error).message); } }} className="rounded-lg p-2 text-muted hover:text-bad"><Trash2 size={17} /></button>
+    </div>)}</Card> : <Card className="p-8 text-center text-sm text-muted">No recurring payments yet. Add one to receive reminders.</Card>}
+    {form && <Modal title="New recurring payment" onClose={() => setForm(null)}><form className="space-y-4" onSubmit={async (e) => {
+      e.preventDefault();
+      const body = { ...form, amount: form.amountText, categoryId: form.category?.id ?? form.categoryId };
+      try { await api("POST", "/recurring", body); setForm(null); setError(null); } catch (x) { setError((x as Error).message); }
+    }}><ErrorText>{error}</ErrorText><div className="grid grid-cols-2 gap-2">{(["EXPENSE", "INCOME"] as const).map((type) => <button type="button" key={type} onClick={() => setForm({ ...form, type, categoryId: "" })} className={`rounded-lg py-2 text-sm font-semibold ${form.type === type ? "bg-accent text-white" : "bg-raised text-muted"}`}>{type === "INCOME" ? "Income" : "Expense"}</button>)}</div><Field label="Description"><Input required value={form.description ?? ""} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field><div className="grid grid-cols-2 gap-3"><Field label="Amount"><Input required type="number" min="0.01" step="0.01" value={form.amountText ?? ""} onChange={(e) => setForm({ ...form, amountText: e.target.value })} /></Field><Field label="Next due"><Input required type="date" value={form.nextDueDate ?? ""} onChange={(e) => setForm({ ...form, nextDueDate: e.target.value })} /></Field></div><Field label="Category"><Select required value={form.categoryId ?? ""} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}><option value="">Select…</option>{categories.filter((c) => c.type === form.type).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field><div className="grid grid-cols-2 gap-3"><Field label="Frequency"><Select value={form.frequency ?? "MONTHLY"} onChange={(e) => setForm({ ...form, frequency: e.target.value })}><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option><option value="YEARLY">Yearly</option></Select></Field><Field label="Payment method"><Select value={form.paymentMethod ?? "UPI"} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}>{PAYMENT_METHODS.map((method) => <option key={method}>{method}</option>)}</Select></Field></div><Button className="w-full">Create recurring</Button></form></Modal>}
+  </div>;
+}
+
+type CalendarData = { month: string; days: Record<string, { income: number; expense: number; count: number }>; transactions: { id: string; date: string; type: string; amount: number; description: string; category: { name: string; color: string } }[] };
+export function Calendar() {
+  const { user } = useAuth();
+  const [month, setMonth] = useState(todayStr().slice(0, 7));
+  const [selected, setSelected] = useState(todayStr());
+  const [data, setData] = useState<CalendarData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => api<CalendarData>("GET", `/calendar?month=${month}`).then((result) => { setData(result); setSelected((current) => result.days[current] ? current : `${month}-01`); }).catch((e) => setError(e.message)), [month]);
+  useEffect(() => { load(); }, [load]);
+  useDataRefresh(load);
+  if (error) return <ErrorText>{error}</ErrorText>;
+  if (!data) return <Spinner />;
+  const [year, value] = month.split("-").map(Number);
+  const offset = new Date(year, value - 1, 1).getDay();
+  const length = new Date(year, value, 0).getDate();
+  const selectedTransactions = data.transactions.filter((item) => item.date === selected);
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-end justify-between gap-3"><PageTitle title="Expense calendar" subtitle="A day-by-day view of your money." /><MonthPicker month={month} change={setMonth} /></div>
+    <Card className="p-4 sm:p-5"><div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <div className="py-2" key={day}>{day}</div>)}
+      {Array.from({ length: offset }, (_, i) => <div key={`empty-${i}`} />)}
+      {Array.from({ length }, (_, i) => { const date = `${month}-${String(i + 1).padStart(2, "0")}`; const day = data.days[date]; return <button key={date} onClick={() => setSelected(date)} className={`min-h-16 rounded-lg p-1 text-left transition sm:min-h-20 ${selected === date ? "bg-accent/20 ring-1 ring-accent" : "hover:bg-raised"}`}><span className="text-sm font-semibold">{i + 1}</span>{day && <span className="mt-1 block truncate text-[10px] text-bad sm:text-xs">{money(day.expense, user!.currency)}</span>}{day?.income ? <span className="block truncate text-[10px] text-good sm:text-xs">+{money(day.income, user!.currency)}</span> : null}</button>; })}
+    </div></Card>
+    <Card><div className="border-b border-line p-4"><h2 className="font-bold">{fmtDate(selected)}</h2><p className="text-xs text-muted">{selectedTransactions.length} transactions</p></div>
+      {selectedTransactions.length ? <ul className="divide-y divide-line">{selectedTransactions.map((item) => <li key={item.id} className="flex items-center gap-3 px-4 py-3"><span className="h-8 w-1 rounded-full" style={{ background: item.category.color }} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.description}</p><p className="text-xs text-muted">{item.category.name}</p></div><span className={`num text-sm font-bold ${item.type === "INCOME" ? "text-good" : ""}`}>{item.type === "INCOME" ? "+" : "−"}{money(item.amount, user!.currency)}</span></li>)}</ul> : <p className="p-5 text-sm text-muted">No transactions on this day.</p>}
+    </Card>
+  </div>;
+}
+
+type ReportData = { period: string; income: number; expense: number; categories: { category: string; type: string; total: number; count: number }[]; transactions: { date: string; type: string; amount: number; description: string; category: string; paymentMethod: string }[] };
+export function Reports() {
+  const { user } = useAuth();
+  const [period, setPeriod] = useState(todayStr().slice(0, 7));
+  const [data, setData] = useState<ReportData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => api<ReportData>("GET", `/reports?period=${period}`).then(setData).catch((e) => setError(e.message)), [period]);
+  useEffect(() => { load(); }, [load]);
+  useDataRefresh(load);
+  const exportCsv = async () => {
+    try {
+      const response = await fetch(`/api/reports/export?period=${period}`, { headers: { Authorization: `Bearer ${localStorage.getItem("pennywise_token") ?? ""}` } });
+      if (!response.ok) throw new Error("Could not export this report.");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a"); link.href = url; link.download = `pennywise-${period}.csv`; link.click(); URL.revokeObjectURL(url);
+    } catch (e) { setError((e as Error).message); }
+  };
+  if (error && !data) return <ErrorText>{error}</ErrorText>;
+  if (!data) return <Spinner />;
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-end justify-between gap-3"><PageTitle title="Reports" subtitle="Export a clear summary of your finances." /><Button onClick={exportCsv}><Download size={17} /> Export CSV</Button></div>
+    <div className="flex flex-wrap items-end gap-3"><Field label="Reporting period"><Input type="month" value={period.length === 4 ? `${period}-01`.slice(0, 7) : period} onChange={(e) => setPeriod(e.target.value)} /></Field><Button variant="ghost" onClick={() => setPeriod(String(new Date().getFullYear()))}>This year</Button></div>
+    <ErrorText>{error}</ErrorText>
+    <div className="grid gap-4 sm:grid-cols-3"><Metric title="Income" value={money(data.income, user!.currency)} /><Metric title="Expenses" value={money(data.expense, user!.currency)} /><Metric title="Net savings" value={money(data.income - data.expense, user!.currency)} /></div>
+    <Card><div className="border-b border-line p-4"><h2 className="font-bold">Category summary</h2></div>{data.categories.length ? <div className="divide-y divide-line">{data.categories.map((item) => <div key={`${item.type}-${item.category}`} className="flex items-center gap-3 px-4 py-3"><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${item.type === "INCOME" ? "bg-good/15 text-good" : "bg-accent/15 text-accent"}`}>{item.type}</span><span className="flex-1 text-sm font-semibold">{item.category}</span><span className="text-xs text-muted">{item.count} entries</span><span className="num text-sm font-bold">{money(item.total, user!.currency)}</span></div>)}</div> : <p className="p-5 text-sm text-muted">No activity for this period.</p>}</Card>
+    <Card><div className="border-b border-line p-4"><h2 className="font-bold">Transactions</h2></div>{data.transactions.slice(0, 20).map((item, index) => <div key={`${item.date}-${index}`} className="flex items-center gap-3 border-b border-line px-4 py-3 last:border-0"><span className="min-w-20 text-xs text-muted">{fmtDate(item.date)}</span><span className="min-w-0 flex-1 truncate text-sm">{item.description} · {item.category}</span><span className={`num text-sm font-semibold ${item.type === "INCOME" ? "text-good" : ""}`}>{item.type === "INCOME" ? "+" : "−"}{money(item.amount, user!.currency)}</span></div>)}{data.transactions.length > 20 && <p className="p-3 text-center text-xs text-muted">CSV export includes all {data.transactions.length} transactions.</p>}</Card>
+  </div>;
+}
+
+export function Notifications() {
+  const [items, setItems] = useState<Notice[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => api<{ items: Notice[]; unread: number }>("GET", "/notifications").then((result) => setItems(result.items)).catch((e) => setError(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  useDataRefresh(load);
+  if (!items) return error ? <ErrorText>{error}</ErrorText> : <Spinner />;
+  return <div className="space-y-5"><div className="flex items-end justify-between gap-3"><PageTitle title="Notifications" subtitle="Budget alerts and savings milestones." /><Button variant="ghost" disabled={!items.some((item) => !item.read)} onClick={async () => { try { await api("PATCH", "/notifications/read", { all: true }); await load(); } catch (e) { setError((e as Error).message); } }}>Mark all read</Button></div><ErrorText>{error}</ErrorText>
+    {items.length ? <Card className="divide-y divide-line">{items.map((item) => <div key={item.id} className={`flex items-start gap-3 p-4 ${item.read ? "opacity-70" : ""}`}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent"><Bell size={17} /></span><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><h2 className="text-sm font-bold">{item.title}</h2>{!item.read && <span className="h-2 w-2 rounded-full bg-accent" />}</div><p className="mt-1 text-sm text-muted">{item.message}</p><p className="mt-1 text-xs text-muted">{new Date(item.createdAt).toLocaleString()}</p></div>{!item.read && <button aria-label={`Mark ${item.title} as read`} onClick={async () => { try { await api("PATCH", "/notifications/read", { id: item.id }); await load(); } catch (e) { setError((e as Error).message); } }} className="text-xs font-semibold text-accent">Mark read</button>}</div>)}</Card> : <Card className="p-8 text-center text-sm text-muted">You're all caught up. Budget alerts will appear here as you approach your limits.</Card>}
+  </div>;
+}
+
+===== END FILE: client\src\pages\Features.tsx =====
+
+===== BEGIN FILE: client\src\pages\Settings.tsx =====
+import { Moon, Pencil, Sun, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { api, type Category } from "../lib/api";
+import { useAuth } from "../context/Auth";
+import { Button, Card, ErrorText, Field, Input, Select } from "../components/ui";
+
+const CURRENCIES = [["INR", "Indian Rupee (₹)"], ["USD", "US Dollar ($)"], ["EUR", "Euro (€)"], ["GBP", "British Pound (£)"]];
+
+export default function Settings() {
+  const { user, patchUser } = useAuth();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (fn: () => Promise<void>, ok: string) => {
+    setErr(null); setMsg(null);
+    try { await fn(); setMsg(ok); } catch (e) { setErr((e as Error).message); }
+  };
+  return (
+    <div className="space-y-6">
+      <div><h1 className="text-2xl font-extrabold">Settings</h1><p className="text-sm text-muted">Profile, appearance and categories.</p></div>
+      <ErrorText>{err}</ErrorText>
+      {msg && <div role="status" className="rounded-lg border border-good/40 bg-good/10 px-3 py-2 text-sm text-good">{msg}</div>}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="space-y-4 p-5">
+          <h2 className="font-bold">Profile</h2>
+          <ProfileForm onSave={(name) => run(async () => { await api("PUT", "/settings", { name }); patchUser({ name }); }, "Profile saved.")} />
+        </Card>
+
+        <Card className="space-y-4 p-5">
+          <h2 className="font-bold">Appearance and currency</h2>
+          <div className="grid grid-cols-2 gap-2">
+            {(["dark", "light"] as const).map((t) => (
+              <button key={t} aria-pressed={user!.theme === t} onClick={() => run(async () => { await api("PUT", "/settings", { theme: t }); patchUser({ theme: t }); }, `${t === "dark" ? "Dark" : "Light"} mode on.`)}
+                className={`flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-semibold ${user!.theme === t ? "border-accent bg-accent/15" : "border-line bg-raised text-muted"}`}>
+                {t === "dark" ? <Moon size={16} /> : <Sun size={16} />} {t === "dark" ? "Dark" : "Light"}
+              </button>
+            ))}
+          </div>
+          <Field label="Currency">
+            <Select value={user!.currency} onChange={(e) => run(async () => { await api("PUT", "/settings", { currency: e.target.value }); patchUser({ currency: e.target.value }); }, "Currency updated.")}>
+              {CURRENCIES.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+            </Select>
+          </Field>
+          <p className="text-xs text-muted">Changing currency changes how amounts are shown. Existing amounts are not converted.</p>
+        </Card>
+
+        <Card className="p-5"><h2 className="mb-4 font-bold">Change password</h2><PasswordForm onDone={(m) => setMsg(m)} onError={setErr} /></Card>
+        <Card className="p-5"><h2 className="mb-4 font-bold">Categories</h2><Categories onError={setErr} /></Card>
+      </div>
+    </div>
+  );
+}
+
+function ProfileForm({ onSave }: { onSave: (name: string) => void }) {
+  const { user } = useAuth();
+  const [name, setName] = useState(user!.name);
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave(name); }}>
+      <Field label="Name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label="Email"><Input value={user!.email} disabled /></Field>
+      <Button type="submit">Save profile</Button>
+    </form>
+  );
+}
+
+function PasswordForm({ onDone, onError }: { onDone: (m: string) => void; onError: (m: string | null) => void }) {
+  const [v, setV] = useState({ current: "", next: "" });
+  return (
+    <form className="space-y-4" onSubmit={async (e) => {
+      e.preventDefault(); onError(null);
+      try { await api("PUT", "/settings/password", v); setV({ current: "", next: "" }); onDone("Password changed."); } catch (x) { onError((x as Error).message); }
+    }}>
+      <Field label="Current password"><Input type="password" autoComplete="current-password" value={v.current} onChange={(e) => setV({ ...v, current: e.target.value })} /></Field>
+      <Field label="New password"><Input type="password" autoComplete="new-password" value={v.next} onChange={(e) => setV({ ...v, next: e.target.value })} /></Field>
+      <p className="-mt-2 text-xs text-muted">At least 8 characters, with a letter and a number.</p>
+      <Button type="submit">Change password</Button>
+    </form>
+  );
+}
+
+function Categories({ onError }: { onError: (m: string | null) => void }) {
+  const [cats, setCats] = useState<Category[]>([]);
+  const [n, setN] = useState({ name: "", type: "EXPENSE", color: "#8b5cf6" });
+  const [editing, setEditing] = useState<Category | null>(null);
+  const load = () => api<Category[]>("GET", "/categories").then(setCats).catch((e) => onError(e.message));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, []);
+  const act = async (fn: () => Promise<unknown>) => { onError(null); try { await fn(); await load(); } catch (e) { onError((e as Error).message); } };
+
+  return (
+    <div className="space-y-4">
+      <form className="grid grid-cols-[1fr_auto] gap-2" onSubmit={(e) => { e.preventDefault(); act(async () => { if (editing) await api("PUT", `/categories/${editing.id}`, { name: n.name, color: n.color }); else await api("POST", "/categories", n); setN({ ...n, name: "" }); setEditing(null); }); }}>
+        <Input aria-label="Category name" placeholder="Category name" value={n.name} onChange={(e) => setN({ ...n, name: e.target.value })} />
+        <input aria-label="Colour" type="color" value={n.color} onChange={(e) => setN({ ...n, color: e.target.value })} className="h-[42px] w-12 cursor-pointer rounded-lg border border-line bg-raised p-1" />
+        {!editing && <Select aria-label="Category type" value={n.type} onChange={(e) => setN({ ...n, type: e.target.value })}><option value="EXPENSE">Expense</option><option value="INCOME">Income</option></Select>}
+        <div className="flex gap-2">
+          <Button type="submit">{editing ? "Save" : "Add"}</Button>
+          {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(null); setN({ ...n, name: "" }); }}>Cancel</Button>}
+        </div>
+      </form>
+      <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-lg border border-line">
+        {cats.map((c) => (
+          <li key={c.id} className="flex items-center gap-3 px-3 py-2">
+            <span className="h-3 w-3 rounded-full" style={{ background: c.color }} />
+            <span className="flex-1 text-sm">{c.name}</span>
+            <span className="text-xs text-muted">{c.type === "INCOME" ? "Income" : "Expense"}</span>
+            <button aria-label={`Edit ${c.name}`} onClick={() => { setEditing(c); setN({ name: c.name, type: c.type, color: c.color }); }} className="rounded p-1.5 text-muted hover:text-ink"><Pencil size={15} /></button>
+            <button aria-label={`Delete ${c.name}`} onClick={() => act(() => api("DELETE", `/categories/${c.id}`))} className="rounded p-1.5 text-muted hover:text-bad"><Trash2 size={15} /></button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+===== END FILE: client\src\pages\Settings.tsx =====
+
+===== BEGIN FILE: client\src\pages\Transactions.tsx =====
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { api, PAYMENT_METHODS, type Category, type Tx } from "../lib/api";
+import { useDataRefresh } from "../lib/useDataRefresh";
+import { useAuth } from "../context/Auth";
+import { fmtDate, minorToInput, money, todayStr } from "../lib/format";
+import { Button, Card, ErrorText, Field, Input, Modal, Select, Spinner } from "../components/ui";
+
+interface Page { items: Tx[]; total: number; page: number; pageSize: number }
+const PAGE_SIZE = 10;
+
+export default function Transactions() {
+  const { user } = useAuth();
+  const cur = user!.currency;
+  const [params, setParams] = useSearchParams();
+  const [cats, setCats] = useState<Category[]>([]);
+  const [data, setData] = useState<Page | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [f, setF] = useState({ search: params.get("search") ?? "", type: "", categoryId: "", paymentMethod: "", from: "", to: "" });
+  const [q, setQ] = useState(f.search); // debounced search text
+  const [page, setPage] = useState(1);
+  const [form, setForm] = useState<Tx | "new" | null>(params.get("add") ? "new" : null);
+  const [del, setDel] = useState<Tx | null>(null);
+
+  useEffect(() => { api<Category[]>("GET", "/categories").then(setCats).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { const t = setTimeout(() => { setQ(f.search); setPage(1); }, 300); return () => clearTimeout(t); }, [f.search]);
+
+  const load = useCallback(() => {
+    const p = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) });
+    const { search: _s, ...rest } = f; void _s;
+    if (q) p.set("search", q);
+    Object.entries(rest).forEach(([k, v]) => v && p.set(k, v));
+    api<Page>("GET", `/transactions?${p}`).then((r) => { setData(r); setErr(null); }).catch((e) => setErr(e.message));
+  }, [f, q, page]);
+  useEffect(load, [load]);
+  useDataRefresh(load);
+
+  const setFilter = (k: keyof typeof f, v: string) => { setF((o) => ({ ...o, [k]: v })); if (k !== "search") setPage(1); };
+  const closeForm = () => { setForm(null); if (params.get("add")) setParams({}); };
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  const filtered = Object.values(f).some(Boolean);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div><h1 className="text-2xl font-extrabold">Transactions</h1><p className="text-sm text-muted">{data ? `${data.total} ${data.total === 1 ? "transaction" : "transactions"}` : "Loading…"}</p></div>
+        <Button onClick={() => setForm("new")}><Plus size={18} /> Add transaction</Button>
+      </div>
+
+      <Card className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="relative sm:col-span-2">
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <Input aria-label="Search" placeholder="Search descriptions" className="!pl-9" value={f.search} onChange={(e) => setFilter("search", e.target.value)} />
+        </div>
+        <Select aria-label="Type" value={f.type} onChange={(e) => setFilter("type", e.target.value)}><option value="">All types</option><option value="INCOME">Income</option><option value="EXPENSE">Expense</option></Select>
+        <Select aria-label="Category" value={f.categoryId} onChange={(e) => setFilter("categoryId", e.target.value)}><option value="">All categories</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.type.toLowerCase()})</option>)}</Select>
+        <Select aria-label="Payment method" value={f.paymentMethod} onChange={(e) => setFilter("paymentMethod", e.target.value)}><option value="">All methods</option>{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</Select>
+        <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-3">
+          <Input aria-label="From date" type="date" value={f.from} onChange={(e) => setFilter("from", e.target.value)} />
+          <Input aria-label="To date" type="date" value={f.to} onChange={(e) => setFilter("to", e.target.value)} />
+        </div>
+        {filtered && <Button variant="ghost" onClick={() => { setF({ search: "", type: "", categoryId: "", paymentMethod: "", from: "", to: "" }); setPage(1); }}>Clear filters</Button>}
+      </Card>
+
+      <ErrorText>{err}</ErrorText>
+      {!data ? <Spinner /> : data.items.length === 0 ? (
+        <Card className="p-10 text-center">
+          <p className="font-semibold">{filtered ? "No transactions match these filters." : "No transactions yet."}</p>
+          <p className="mt-1 text-sm text-muted">{filtered ? "Try widening the date range or clearing a filter." : "Add your first income or expense to get started."}</p>
+        </Card>
+      ) : (
+        <Card className="divide-y divide-line">
+          {data.items.map((t) => (
+            <div key={t.id} className="flex items-center gap-3 px-4 py-3.5">
+              <span className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: t.category.color }} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{t.description}</p>
+                <p className="truncate text-xs text-muted">{t.category.name} · {t.paymentMethod} · {fmtDate(t.date)}</p>
+              </div>
+              <p className={`num text-sm font-bold ${t.type === "INCOME" ? "text-good" : ""}`}>{t.type === "INCOME" ? "+" : "−"}{money(t.amount, cur)}</p>
+              <div className="flex gap-1">
+                <button aria-label={`Edit ${t.description}`} onClick={() => setForm(t)} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink"><Pencil size={16} /></button>
+                <button aria-label={`Delete ${t.description}`} onClick={() => setDel(t)} className="rounded-lg p-2 text-muted hover:bg-bad/15 hover:text-bad"><Trash2 size={16} /></button>
+              </div>
+            </div>
+          ))}
+        </Card>
+      )}
+      {data && pages > 1 && (
+        <div className="flex items-center justify-center gap-3">
+          <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+          <span className="text-sm text-muted">Page {page} of {pages}</span>
+          <Button variant="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</Button>
+        </div>
+      )}
+
+      {form && <TxForm cats={cats} tx={form === "new" ? null : form} onClose={closeForm} onSaved={closeForm} />}
+      {del && (
+        <Modal title="Delete transaction?" onClose={() => setDel(null)}>
+          <p className="text-sm text-muted">"{del.description}" for {money(del.amount, cur)} will be removed and your totals will update.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDel(null)}>Keep it</Button>
+            <Button variant="danger" onClick={async () => { try { await api("DELETE", `/transactions/${del.id}`); setDel(null); } catch (e) { setErr((e as Error).message); setDel(null); } }}>Delete transaction</Button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function TxForm({ cats, tx, onClose, onSaved }: { cats: Category[]; tx: Tx | null; onClose: () => void; onSaved: () => void }) {
+  const [v, setV] = useState({
+    type: tx?.type ?? "EXPENSE", amount: tx ? minorToInput(tx.amount) : "", categoryId: tx?.category.id ?? "",
+    description: tx?.description ?? "", date: tx?.date ?? todayStr(), paymentMethod: tx?.paymentMethod ?? "UPI",
+  });
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const options = cats.filter((c) => c.type === v.type);
+  const setType = (type: "INCOME" | "EXPENSE") => setV({ ...v, type, categoryId: "" });
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setErr(null);
+    if (!v.categoryId) return setErr("Choose a category.");
+    setBusy(true);
+    try { await api(tx ? "PUT" : "POST", tx ? `/transactions/${tx.id}` : "/transactions", v); onSaved(); }
+    catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <Modal title={tx ? "Edit transaction" : "Add transaction"} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        <ErrorText>{err}</ErrorText>
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-raised p-1" role="group" aria-label="Type">
+          {(["EXPENSE", "INCOME"] as const).map((t) => (
+            <button type="button" key={t} aria-pressed={v.type === t} onClick={() => setType(t)}
+              className={`rounded-md py-2 text-sm font-semibold transition ${v.type === t ? (t === "INCOME" ? "bg-good text-white" : "bg-accent text-white") : "text-muted"}`}>{t === "INCOME" ? "Income" : "Expense"}</button>
+          ))}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Amount"><Input type="number" inputMode="decimal" step="0.01" min="0.01" placeholder="0.00" value={v.amount} onChange={(e) => setV({ ...v, amount: e.target.value })} autoFocus /></Field>
+          <Field label="Date"><Input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></Field>
+        </div>
+        <Field label="Description"><Input maxLength={200} placeholder="e.g. Lunch with team" value={v.description} onChange={(e) => setV({ ...v, description: e.target.value })} /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Category"><Select value={v.categoryId} onChange={(e) => setV({ ...v, categoryId: e.target.value })}><option value="">Select…</option>{options.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+          <Field label="Payment method"><Select value={v.paymentMethod} onChange={(e) => setV({ ...v, paymentMethod: e.target.value })}>{PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+        </div>
+        <Button type="submit" disabled={busy} className="w-full">{busy ? "Saving…" : tx ? "Save changes" : "Add transaction"}</Button>
+      </form>
+    </Modal>
+  );
+}
+
+===== END FILE: client\src\pages\Transactions.tsx =====
+
+===== BEGIN FILE: client\tsconfig.app.json =====
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "types": ["vite/client"],
+    "allowArbitraryExtensions": true,
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}
+
+===== END FILE: client\tsconfig.app.json =====
+
+===== BEGIN FILE: client\tsconfig.json =====
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+
+===== END FILE: client\tsconfig.json =====
+
+===== BEGIN FILE: client\tsconfig.node.json =====
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "module": "nodenext",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["vite.config.ts"]
+}
+
+===== END FILE: client\tsconfig.node.json =====
+
+===== BEGIN FILE: client\vite.config.ts =====
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: { port: 5173, proxy: { "/api": "http://localhost:4000" } },
+});
+
+===== END FILE: client\vite.config.ts =====
+
+===== BEGIN FILE: package.json =====
+{
+  "name": "pennywise",
+  "private": true,
+  "scripts": {
+    "setup": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently -n api,web -c magenta,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build"
+  },
+  "devDependencies": { "concurrently": "^9.0.0" }
+}
+
+===== END FILE: package.json =====
+
+===== BEGIN FILE: README.md =====
+# PennyWise – Every Rupee Counts
+
+Full-stack expense tracker: **React + Vite + TypeScript + Tailwind** (client) and **Express + Prisma + SQLite + JWT + Zod** (server).
+
+## Quick start (Node 20+)
+
+```bash
+npm run setup      # installs root, server and client deps (also runs prisma generate)
+npm run dev        # API on :4000, web app on http://localhost:5173
+npm test           # API integration tests against a throwaway database
+```
+
+The SQLite database (`server/dev.db`) is created automatically on first start from
+`server/prisma/migrations/0001_init/migration.sql`. You can also run `cd server && npx prisma migrate deploy` — same result.
+Copy `server/.env.example` to `server/.env` and set a long random `JWT_SECRET` before any real use.
+
+## What works in this delivery
+
+| Area | Status |
+|---|---|
+| Register / login / logout, bcrypt (cost 12), JWT, protected routes | Done, tested |
+| Per-user data isolation (every query scoped to the logged-in user) | Done, tested |
+| Dashboard: total balance, income, expenses, monthly savings, savings rate, highest category, budget utilisation, recent transactions, month switcher | Done, tested |
+| Explicit demo-data loader for empty accounts (sample transactions are labeled) | Done, tested |
+| Remember last successful account email after logout; never store the password | Done |
+| Transactions: add, edit, delete, search, filter (type, category, method, dates), pagination | Done, tested |
+| Server-side Zod validation (empty fields, zero/negative amounts, >2 decimals, bad dates, bad categories, weak passwords) | Done, tested |
+| Money stored as integer paise (never floats) | Done, tested |
+| Settings: dark/light mode, profile name, currency (INR/USD/EUR/GBP), password change, category management | Done |
+| Monthly and per-category budgets, progress, remaining balance, 70/90/100% threshold alerts | Done |
+| Analytics: monthly income/expense, category chart, spending trend, average daily spend, insights | Done |
+| Savings goals: create, track progress, add/withdraw savings, completion notifications | Done |
+| Recurring income/expenses: weekly/monthly/yearly, settle due payment once, advance due date, reminders | Done |
+| Monthly calendar with daily totals and transaction detail | Done |
+| Monthly/yearly reports and CSV export | Done |
+| No-spend current and longest streak | Done |
+| Notifications: budget alerts, recurring reminders, goal milestones, mark read | Done |
+| PDF export | Not included |
+
+Analytics, reports and calendar are calculated from each user's saved transactions. The dashboard and related financial views refresh after successful data changes, including changes made in another open tab. Demo data is only added after the user explicitly chooses “Load sample data”; each entry is labeled `[Sample]`. No paid AI service is used. Recurring transactions are only posted when the user explicitly marks a due item complete.
+
+## API areas
+
+Authenticated endpoints are available under `/api`: `/analytics`, `/budgets`, `/goals`, `/recurring`, `/calendar`, `/reports`, and `/notifications`, in addition to `/auth`, `/transactions`, `/dashboard`, `/categories`, and `/settings`.
+
+## Notes
+- Changing currency changes display only; amounts are not converted.
+- The JWT and last successful login email are kept in `localStorage`; passwords are never stored in the browser, and all financial records live in SQLite.
+- Prisma `Int` is 32-bit, so a single amount is capped at about ₹2.1 crore.
+- Transaction dates are stored as `YYYY-MM-DD` text to avoid timezone shifts.
+
+## Layout
+```
+server/  prisma/ (schema + migration)  src/routes  src/lib  src/test.ts
+client/  src/pages  src/components  src/context  src/lib
+```
+
+===== END FILE: README.md =====
+
+===== BEGIN FILE: server\.env.example =====
+DATABASE_URL="file:./dev.db"
+JWT_SECRET="change-me-in-production-please-use-a-long-random-string"
+PORT=4000
+
+===== END FILE: server\.env.example =====
+
+===== BEGIN FILE: server\package.json =====
+{
+  "name": "pennywise-server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "db:init": "tsx src/lib/initdb.ts",
+    "seed": "tsx src/seed.ts",
+    "test": "tsx src/test.ts",
+    "postinstall": "prisma generate"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.11.1",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "prisma": "^7.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  },
+  "type": "module"
+}
+===== END FILE: server\package.json =====
+
+===== BEGIN FILE: server\prisma.config.ts =====
+import "dotenv/config";
+import { defineConfig } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  datasource: { url: process.env.DATABASE_URL ?? "file:./dev.db" },
+});
+
+===== END FILE: server\prisma.config.ts =====
+
+===== BEGIN FILE: server\prisma\migrations\0001_init\migration.sql =====
+CREATE TABLE "User" ("id" TEXT NOT NULL PRIMARY KEY,"name" TEXT NOT NULL,"email" TEXT NOT NULL,"passwordHash" TEXT NOT NULL,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+CREATE TABLE "UserSettings" ("id" TEXT NOT NULL PRIMARY KEY,"userId" TEXT NOT NULL,"currency" TEXT NOT NULL DEFAULT 'INR',"theme" TEXT NOT NULL DEFAULT 'dark',CONSTRAINT "UserSettings_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "UserSettings_userId_key" ON "UserSettings"("userId");
+CREATE TABLE "Category" ("id" TEXT NOT NULL PRIMARY KEY,"userId" TEXT NOT NULL,"name" TEXT NOT NULL,"type" TEXT NOT NULL,"color" TEXT NOT NULL DEFAULT '#8b5cf6',CONSTRAINT "Category_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "Category_userId_name_type_key" ON "Category"("userId","name","type");
+CREATE TABLE "Transaction" ("id" TEXT NOT NULL PRIMARY KEY,"userId" TEXT NOT NULL,"categoryId" TEXT NOT NULL,"type" TEXT NOT NULL,"amount" INTEGER NOT NULL,"description" TEXT NOT NULL,"date" TEXT NOT NULL,"paymentMethod" TEXT NOT NULL,"recurringId" TEXT,"recurringDue" TEXT,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,"updatedAt" DATETIME NOT NULL,CONSTRAINT "Transaction_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE,CONSTRAINT "Transaction_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
+CREATE INDEX "Transaction_userId_date_idx" ON "Transaction"("userId","date");
+CREATE UNIQUE INDEX "Transaction_recurringId_recurringDue_key" ON "Transaction"("recurringId","recurringDue");
+CREATE TABLE "Budget" ("id" TEXT NOT NULL PRIMARY KEY,"userId" TEXT NOT NULL,"month" TEXT NOT NULL,"amount" INTEGER NOT NULL,CONSTRAINT "Budget_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "Budget_userId_month_key" ON "Budget"("userId","month");
+CREATE TABLE "CategoryBudget" ("id" TEXT NOT NULL PRIMARY KEY,"userId" TEXT NOT NULL,"categoryId" TEXT NOT NULL,"month" TEXT NOT NULL,"limit" INTEGER NOT NULL,CONSTRAINT "CategoryBudget_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE,CONSTRAINT "CategoryBudget_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category" ("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "CategoryBudget_userId_categoryId_month_key" ON "CategoryBudget"("userId","categoryId","month");
+CREATE TABLE "SavingsGoal" ("id" TEXT NOT NULL PRIMARY KEY,"userId" TEXT NOT NULL,"name" TEXT NOT NULL,"targetAmount" INTEGER NOT NULL,"currentAmount" INTEGER NOT NULL DEFAULT 0,"deadline" TEXT,"completed" BOOLEAN NOT NULL DEFAULT false,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "SavingsGoal_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE TABLE "RecurringTransaction" ("id" TEXT NOT NULL PRIMARY KEY,"userId" TEXT NOT NULL,"categoryId" TEXT NOT NULL,"type" TEXT NOT NULL,"amount" INTEGER NOT NULL,"description" TEXT NOT NULL,"paymentMethod" TEXT NOT NULL,"frequency" TEXT NOT NULL,"nextDueDate" TEXT NOT NULL,"active" BOOLEAN NOT NULL DEFAULT true,CONSTRAINT "RecurringTransaction_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE,CONSTRAINT "RecurringTransaction_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "Category" ("id") ON DELETE RESTRICT ON UPDATE CASCADE);
+CREATE TABLE "Notification" ("id" TEXT NOT NULL PRIMARY KEY,"userId" TEXT NOT NULL,"type" TEXT NOT NULL,"title" TEXT NOT NULL,"message" TEXT NOT NULL,"read" BOOLEAN NOT NULL DEFAULT false,"dedupeKey" TEXT,"createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "Notification_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE);
+CREATE UNIQUE INDEX "Notification_userId_dedupeKey_key" ON "Notification"("userId","dedupeKey");
+
+===== END FILE: server\prisma\migrations\0001_init\migration.sql =====
+
+===== BEGIN FILE: server\prisma\migrations\migration_lock.toml =====
+provider = "sqlite"
+
+===== END FILE: server\prisma\migrations\migration_lock.toml =====
+
+===== BEGIN FILE: server\prisma\schema.prisma =====
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// All money fields are INTEGER minor units (paise / cents). Never floats.
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  createdAt     DateTime @default(now())
+  settings      UserSettings?
+  categories    Category[]
+  transactions  Transaction[]
+  budgets       Budget[]
+  categoryBudgets CategoryBudget[]
+  savingsGoals  SavingsGoal[]
+  recurring     RecurringTransaction[]
+  notifications Notification[]
+}
+
+model UserSettings {
+  id            String @id @default(cuid())
+  userId        String @unique
+  currency      String @default("INR")
+  theme         String @default("dark")
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id        String @id @default(cuid())
+  userId    String
+  name      String
+  type      String // INCOME | EXPENSE
+  color     String @default("#8b5cf6")
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  categoryBudgets CategoryBudget[]
+  recurring RecurringTransaction[]
+  @@unique([userId, name, type])
+}
+
+model Transaction {
+  id            String   @id @default(cuid())
+  userId        String
+  categoryId    String
+  type          String   // INCOME | EXPENSE
+  amount        Int      // minor units, > 0
+  description   String
+  date          String   // YYYY-MM-DD
+  paymentMethod String
+  recurringId   String?
+  recurringDue  String?  // due date this transaction settled (duplicate guard)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category @relation(fields: [categoryId], references: [id])
+  @@index([userId, date])
+  @@unique([recurringId, recurringDue])
+}
+
+model Budget {
+  id      String @id @default(cuid())
+  userId  String
+  month   String // YYYY-MM
+  amount  Int
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, month])
+}
+
+model CategoryBudget {
+  id         String @id @default(cuid())
+  userId     String
+  categoryId String
+  month      String
+  limit      Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  @@unique([userId, categoryId, month])
+}
+
+model SavingsGoal {
+  id            String  @id @default(cuid())
+  userId        String
+  name          String
+  targetAmount  Int
+  currentAmount Int     @default(0)
+  deadline      String?
+  completed     Boolean @default(false)
+  createdAt     DateTime @default(now())
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RecurringTransaction {
+  id            String   @id @default(cuid())
+  userId        String
+  categoryId    String
+  type          String
+  amount        Int
+  description   String
+  paymentMethod String
+  frequency     String   // WEEKLY | MONTHLY | YEARLY
+  nextDueDate   String
+  active        Boolean  @default(true)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category @relation(fields: [categoryId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  dedupeKey String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, dedupeKey])
+}
+
+===== END FILE: server\prisma\schema.prisma =====
+
+===== BEGIN FILE: server\src\index.ts =====
+import "dotenv/config";
+import express, { NextFunction, Request, Response } from "express";
+import cors from "cors";
+import { ZodError } from "zod";
+import { auth } from "./routes/auth";
+import { transactions } from "./routes/transactions";
+import { categories } from "./routes/categories";
+import { dashboard } from "./routes/dashboard";
+import { settings } from "./routes/settings";
+import { features } from "./routes/features";
+import { requireAuth } from "./lib/auth";
+
+export const app = express();
+app.use(cors({ origin: true }));
+app.use(express.json({ limit: "100kb" }));
+app.get("/api/health", (_q, r) => r.json({ ok: true }));
+app.use("/api/auth", auth);
+app.use("/api/transactions", requireAuth, transactions);
+app.use("/api/categories", requireAuth, categories);
+app.use("/api/dashboard", requireAuth, dashboard);
+app.use("/api/settings", requireAuth, settings);
+app.use("/api", requireAuth, features);
+
+// async errors: Express 5 forwards rejected promises here
+app.use((e: unknown, _q: Request, res: Response, _n: NextFunction) => {
+  if (e instanceof ZodError) return res.status(400).json({ error: e.issues[0].message, fields: e.issues.map((i) => ({ field: i.path.join("."), message: i.message })) });
+  if (e instanceof SyntaxError) return res.status(400).json({ error: "Invalid request body." });
+  console.error(e);
+  res.status(500).json({ error: "Something went wrong on our side. Please try again." });
+});
+
+if (process.argv[1]?.endsWith("index.ts")) {
+  const port = Number(process.env.PORT ?? 4000);
+  app.listen(port, () => console.log(`PennyWise API on http://localhost:${port}`));
+}
+
+===== END FILE: server\src\index.ts =====
+
+===== BEGIN FILE: server\src\lib\auth.ts =====
+import jwt from "jsonwebtoken";
+import type { Request, Response, NextFunction } from "express";
+const SECRET = process.env.JWT_SECRET ?? "dev-secret";
+export const signToken = (userId: string) => jwt.sign({ sub: userId }, SECRET, { expiresIn: "7d" });
+export interface AuthReq extends Request { userId: string }
+export function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const h = req.headers.authorization;
+  if (!h?.startsWith("Bearer ")) return res.status(401).json({ error: "Please log in to continue." });
+  try {
+    const p = jwt.verify(h.slice(7), SECRET) as { sub: string };
+    (req as AuthReq).userId = p.sub;
+    next();
+  } catch {
+    res.status(401).json({ error: "Your session has expired. Please log in again." });
+  }
+}
+
+===== END FILE: server\src\lib\auth.ts =====
+
+===== BEGIN FILE: server\src\lib\db.ts =====
+import "dotenv/config";
+import { PrismaClient } from "../generated/prisma/client";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { initDb } from "./initdb";
+
+initDb();
+const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./dev.db" });
+export const prisma = new PrismaClient({ adapter });
+
+===== END FILE: server\src\lib\db.ts =====
+
+===== BEGIN FILE: server\src\lib\defaults.ts =====
+import { prisma } from "./db";
+const EXPENSE = [["Food & Dining","#f97316"],["Transport","#3b82f6"],["Shopping","#ec4899"],["Bills & Utilities","#eab308"],["Rent","#8b5cf6"],["Health","#10b981"],["Entertainment","#a855f7"],["Education","#06b6d4"],["Travel","#14b8a6"],["Other","#64748b"]];
+const INCOME = [["Salary","#22c55e"],["Freelance","#06b6d4"],["Investments","#6366f1"],["Gift","#f43f5e"],["Other","#64748b"]];
+export async function seedUserDefaults(userId: string) {
+  await prisma.userSettings.create({ data: { userId } });
+  await prisma.category.createMany({
+    data: [...EXPENSE.map(([name, color]) => ({ userId, name, color, type: "EXPENSE" })),
+           ...INCOME.map(([name, color]) => ({ userId, name, color, type: "INCOME" }))],
+  });
+}
+
+===== END FILE: server\src\lib\defaults.ts =====
+
+===== BEGIN FILE: server\src\lib\initdb.ts =====
+// Applies prisma/migrations/*/migration.sql to the SQLite file (same result as `prisma migrate deploy`).
+import Database from "better-sqlite3";
+import fs from "node:fs";
+import path from "node:path";
+import "dotenv/config";
+
+export function initDb() {
+  const file = (process.env.DATABASE_URL ?? "file:./dev.db").replace("file:", "");
+  const db = new Database(file);
+  db.pragma("foreign_keys = ON");
+  const has = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='User'").get();
+  if (!has) {
+    const dir = path.resolve("prisma/migrations");
+    for (const d of fs.readdirSync(dir).sort()) {
+      const f = path.join(dir, d, "migration.sql");
+      if (fs.existsSync(f)) db.exec(fs.readFileSync(f, "utf8"));
+    }
+    console.log("Database initialised.");
+  }
+  db.close();
+}
+if (process.argv[1]?.endsWith("initdb.ts")) initDb();
+
+===== END FILE: server\src\lib\initdb.ts =====
+
+===== BEGIN FILE: server\src\lib\money.ts =====
+// Money is stored as integer minor units (paise/cents). Input is parsed from text, never via float math.
+export function toMinor(input: string | number): number {
+  const s = String(input).trim();
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) throw new Error("Invalid amount");
+  return parseInt(m[1], 10) * 100 + parseInt((m[2] ?? "").padEnd(2, "0") || "0", 10);
+}
+export const ym = (d: string) => d.slice(0, 7);
+export function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+export function isRealDate(s: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(s + "T00:00:00Z");
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+===== END FILE: server\src\lib\money.ts =====
+
+===== BEGIN FILE: server\src\routes\auth.ts =====
+import { Router } from "express";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { prisma } from "../lib/db";
+import { signToken, requireAuth, AuthReq } from "../lib/auth";
+import { seedUserDefaults } from "../lib/defaults";
+
+export const auth = Router();
+const password = z.string().min(8, "Password must be at least 8 characters").regex(/[A-Za-z]/, "Password needs a letter").regex(/\d/, "Password needs a number");
+const reg = z.object({ name: z.string().trim().min(1, "Name is required").max(60), email: z.string().trim().toLowerCase().email("Enter a valid email"), password });
+const login = z.object({ email: z.string().trim().toLowerCase().email("Enter a valid email"), password: z.string().min(1, "Password is required") });
+
+const publicUser = (u: { id: string; name: string; email: string }, s?: { currency: string; theme: string } | null) =>
+  ({ id: u.id, name: u.name, email: u.email, currency: s?.currency ?? "INR", theme: s?.theme ?? "dark" });
+
+auth.post("/register", async (req, res) => {
+  const d = reg.parse(req.body);
+  if (await prisma.user.findUnique({ where: { email: d.email } })) return res.status(409).json({ error: "An account with this email already exists." });
+  const user = await prisma.user.create({ data: { name: d.name, email: d.email, passwordHash: await bcrypt.hash(d.password, 12) } });
+  await seedUserDefaults(user.id);
+  const s = await prisma.userSettings.findUnique({ where: { userId: user.id } });
+  res.status(201).json({ token: signToken(user.id), user: publicUser(user, s) });
+});
+
+auth.post("/login", async (req, res) => {
+  const d = login.parse(req.body);
+  const user = await prisma.user.findUnique({ where: { email: d.email } });
+  if (!user || !(await bcrypt.compare(d.password, user.passwordHash))) return res.status(401).json({ error: "Incorrect email or password." });
+  const s = await prisma.userSettings.findUnique({ where: { userId: user.id } });
+  res.json({ token: signToken(user.id), user: publicUser(user, s) });
+});
+
+auth.get("/me", requireAuth, async (req, res) => {
+  const user = await prisma.user.findUnique({ where: { id: (req as any).userId } });
+  if (!user) return res.status(401).json({ error: "Account not found." });
+  const s = await prisma.userSettings.findUnique({ where: { userId: user.id } });
+  res.json({ user: publicUser(user, s) });
+});
+
+===== END FILE: server\src\routes\auth.ts =====
+
+===== BEGIN FILE: server\src\routes\categories.ts =====
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/db";
+import { AuthReq } from "../lib/auth";
+
+export const categories = Router();
+const body = z.object({
+  name: z.string().trim().min(1, "Category name is required").max(40),
+  type: z.enum(["INCOME", "EXPENSE"]),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Pick a valid colour").default("#8b5cf6"),
+});
+categories.get("/", async (req, res) => {
+  res.json(await prisma.category.findMany({ where: { userId: (req as any).userId }, orderBy: [{ type: "asc" }, { name: "asc" }] }));
+});
+categories.post("/", async (req, res) => {
+  const userId = (req as any).userId; const d = body.parse(req.body);
+  if (await prisma.category.findFirst({ where: { userId, name: d.name, type: d.type } })) return res.status(409).json({ error: "You already have that category." });
+  res.status(201).json(await prisma.category.create({ data: { ...d, userId } }));
+});
+categories.put("/:id", async (req, res) => {
+  const userId = (req as any).userId; const d = body.pick({ name: true, color: true }).parse(req.body);
+  const c = await prisma.category.findFirst({ where: { id: req.params.id, userId } });
+  if (!c) return res.status(404).json({ error: "Category not found." });
+  if (await prisma.category.findFirst({ where: { userId, name: d.name, type: c.type, NOT: { id: c.id } } })) return res.status(409).json({ error: "You already have that category." });
+  res.json(await prisma.category.update({ where: { id: c.id }, data: d }));
+});
+categories.delete("/:id", async (req, res) => {
+  const userId = (req as any).userId;
+  const c = await prisma.category.findFirst({ where: { id: req.params.id, userId } });
+  if (!c) return res.status(404).json({ error: "Category not found." });
+  const used = await prisma.transaction.count({ where: { categoryId: c.id } });
+  if (used) return res.status(409).json({ error: `This category is used by ${used} transaction(s). Re-categorise them first.` });
+  await prisma.category.delete({ where: { id: c.id } });
+  res.json({ ok: true });
+});
+
+===== END FILE: server\src\routes\categories.ts =====
+
+===== BEGIN FILE: server\src\routes\dashboard.ts =====
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/db";
+import { AuthReq } from "../lib/auth";
+import { todayStr } from "../lib/money";
+
+export const dashboard = Router();
+
+dashboard.get("/", async (req, res) => {
+  const userId = (req as any).userId;
+  const month = z.string().regex(/^\d{4}-\d{2}$/).default(todayStr().slice(0, 7)).parse(req.query.month);
+  const [all, monthTx, recent, budget] = await Promise.all([
+    prisma.transaction.groupBy({ by: ["type"], where: { userId }, _sum: { amount: true } }),
+    prisma.transaction.findMany({ where: { userId, date: { startsWith: month } }, include: { category: true } }),
+    prisma.transaction.findMany({ where: { userId }, include: { category: true }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 6 }),
+    prisma.budget.findUnique({ where: { userId_month: { userId, month } } }),
+  ]);
+  const sum = (t: string) => all.find((a) => a.type === t)?._sum.amount ?? 0;
+  const totalIncome = sum("INCOME"), totalExpense = sum("EXPENSE");
+  const monthIncome = monthTx.filter((t) => t.type === "INCOME").reduce((a, t) => a + t.amount, 0);
+  const monthExpense = monthTx.filter((t) => t.type === "EXPENSE").reduce((a, t) => a + t.amount, 0);
+  const monthlySavings = monthIncome - monthExpense;
+  const savingsRate = monthIncome > 0 ? Math.round((monthlySavings / monthIncome) * 1000) / 10 : null;
+
+  const byCat = new Map<string, { name: string; color: string; amount: number }>();
+  for (const t of monthTx.filter((t) => t.type === "EXPENSE")) {
+    const c = byCat.get(t.categoryId) ?? { name: t.category.name, color: t.category.color, amount: 0 };
+    c.amount += t.amount; byCat.set(t.categoryId, c);
+  }
+  const top = [...byCat.values()].sort((a, b) => b.amount - a.amount)[0] ?? null;
+
+  res.json({
+    month,
+    totalBalance: totalIncome - totalExpense, totalIncome, totalExpense,
+    monthIncome, monthExpense, monthlySavings, savingsRate,
+    topCategory: top,
+    budget: budget ? { amount: budget.amount, spent: monthExpense, remaining: budget.amount - monthExpense, percent: Math.round((monthExpense / budget.amount) * 1000) / 10 } : null,
+    recent: recent.map((t) => ({ id: t.id, type: t.type, amount: t.amount, description: t.description, date: t.date, paymentMethod: t.paymentMethod, category: { id: t.category.id, name: t.category.name, color: t.category.color } })),
+  });
+});
+
+const budgetBody = z.object({
+  month: z.string().regex(/^\d{4}-\d{2}$/, "Month must be YYYY-MM"),
+  amount: z.coerce.number().positive("Budget must be greater than 0").max(99999999).transform((n) => Math.round(n * 100)),
+});
+dashboard.put("/budget", async (req, res) => {
+  const userId = (req as any).userId; const d = budgetBody.parse(req.body);
+  const b = await prisma.budget.upsert({ where: { userId_month: { userId, month: d.month } }, create: { userId, ...d }, update: { amount: d.amount } });
+  res.json(b);
+});
+
+===== END FILE: server\src\routes\dashboard.ts =====
+
+===== BEGIN FILE: server\src\routes\features.ts =====
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/db";
+import { isRealDate, toMinor, todayStr } from "../lib/money";
+
+export const features = Router();
+
+const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+const amountSchema = z.union([z.string(), z.number()]).transform((value, ctx) => {
+  try {
+    const amount = toMinor(value);
+    if (amount <= 0) throw new Error();
+    return amount;
+  } catch {
+    ctx.addIssue({ code: "custom", message: "Amount must be greater than 0 (max 2 decimals)" });
+    return z.NEVER;
+  }
+});
+const methods = ["Cash", "UPI", "Credit Card", "Debit Card", "Net Banking", "Wallet", "Other"] as const;
+const typeSchema = z.enum(["INCOME", "EXPENSE"]);
+
+function monthRange(month: string) {
+  const [year, value] = month.split("-").map(Number);
+  return { from: `${month}-01`, to: `${year}-${String(value).padStart(2, "0")}-${String(new Date(year, value, 0).getDate()).padStart(2, "0")}` };
+}
+
+function advanceDate(date: string, frequency: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day));
+  if (frequency === "WEEKLY") next.setUTCDate(next.getUTCDate() + 7);
+  if (frequency === "MONTHLY") {
+    next.setUTCDate(1);
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    next.setUTCDate(Math.min(day, new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate()));
+  }
+  if (frequency === "YEARLY") {
+    next.setUTCFullYear(year + 1);
+    if (next.getUTCMonth() !== month - 1) next.setUTCDate(0);
+  }
+  return next.toISOString().slice(0, 10);
+}
+
+async function notifyBudgetThresholds(userId: string, month: string, categories: { categoryId: string; name: string; limit: number }[], spent: Map<string, number>) {
+  const alerts = categories.flatMap((category) => {
+    const percent = Math.round(((spent.get(category.categoryId) ?? 0) / category.limit) * 1000) / 10;
+    const threshold = percent >= 100 ? 100 : percent >= 90 ? 90 : percent >= 70 ? 70 : null;
+    return threshold ? [{ ...category, percent, threshold }] : [];
+  });
+  await Promise.all(alerts.map((item) =>
+    prisma.notification.upsert({
+      where: { userId_dedupeKey: { userId, dedupeKey: `budget:${month}:${item.categoryId}:${item.threshold}` } },
+      create: { userId, dedupeKey: `budget:${month}:${item.categoryId}:${item.threshold}`, type: "BUDGET", title: "Budget check-in", message: `${item.name} is at ${item.percent}% of its monthly limit.` },
+      update: {},
+    }),
+  ));
+}
+
+features.get("/analytics", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const month = monthSchema.default(todayStr().slice(0, 7)).parse(req.query.month);
+  const [year, monthNum] = month.split("-").map(Number);
+  const months = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(year, monthNum - 6 + index, 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  });
+  const transactions = await prisma.transaction.findMany({
+    where: { userId, date: { gte: `${months[0]}-01`, lte: `${month}-31` } },
+    include: { category: true },
+    orderBy: { date: "asc" },
+  });
+  const monthly = months.map((key) => {
+    const items = transactions.filter((item) => item.date.startsWith(key));
+    return {
+      month: key,
+      income: items.filter((item) => item.type === "INCOME").reduce((sum, item) => sum + item.amount, 0),
+      expense: items.filter((item) => item.type === "EXPENSE").reduce((sum, item) => sum + item.amount, 0),
+    };
+  });
+  const current = transactions.filter((item) => item.date.startsWith(month));
+  const categories = new Map<string, { name: string; color: string; amount: number }>();
+  for (const item of current.filter((entry) => entry.type === "EXPENSE")) {
+    const category = categories.get(item.categoryId) ?? { name: item.category.name, color: item.category.color, amount: 0 };
+    category.amount += item.amount;
+    categories.set(item.categoryId, category);
+  }
+  const categorySpending = [...categories.values()].sort((a, b) => b.amount - a.amount);
+  const currentExpense = monthly[monthly.length - 1].expense;
+  const previousExpense = monthly[monthly.length - 2]?.expense ?? 0;
+  const daysInPeriod = month === todayStr().slice(0, 7) ? Number(todayStr().slice(8, 10)) : new Date(year, monthNum, 0).getDate();
+  const dailyAverage = Math.round(currentExpense / Math.max(1, daysInPeriod));
+
+  const expenseDates = await prisma.transaction.findMany({
+    where: { userId, type: "EXPENSE" },
+    select: { date: true },
+    orderBy: { date: "desc" },
+  });
+  const spentDays = new Set(expenseDates.map((item) => item.date));
+  const today = new Date(`${todayStr()}T00:00:00Z`);
+  let currentStreak = 0;
+  if (expenseDates.length) {
+    const mostRecentExpense = new Date(`${expenseDates[0].date}T00:00:00Z`);
+    for (let cursor = new Date(today); cursor > mostRecentExpense; cursor.setUTCDate(cursor.getUTCDate() - 1)) currentStreak++;
+  }
+  let longestStreak = 0;
+  let run = 0;
+  if (expenseDates.length) {
+    const firstExpense = new Date(`${expenseDates[expenseDates.length - 1].date}T00:00:00Z`);
+    for (let cursor = new Date(firstExpense); cursor <= today; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+      if (spentDays.has(cursor.toISOString().slice(0, 10))) run = 0;
+      else { run++; longestStreak = Math.max(longestStreak, run); }
+    }
+  }
+  longestStreak = Math.max(longestStreak, currentStreak);
+
+  const income = current.filter((item) => item.type === "INCOME").reduce((sum, item) => sum + item.amount, 0);
+  const savings = income - currentExpense;
+  const insights = categorySpending.length
+    ? [`${categorySpending[0].name} is your highest spending category this month.`]
+    : ["Add expense transactions to unlock category insights."];
+  if (previousExpense > 0) {
+    const change = Math.round(((currentExpense - previousExpense) / previousExpense) * 100);
+    insights.push(change > 0 ? `Spending is up ${change}% compared with last month.` : change < 0 ? `Spending is down ${Math.abs(change)}% compared with last month.` : "Spending is unchanged from last month.");
+  }
+  if (income > 0) insights.push(savings >= 0 ? `You saved ${Math.round((savings / income) * 100)}% of this month's income.` : "Expenses are higher than income this month.");
+  res.json({
+    month,
+    monthly,
+    categorySpending,
+    dailyAverage,
+    topCategory: categorySpending[0] ?? null,
+    savingsRate: income > 0 ? Math.round((savings / income) * 1000) / 10 : null,
+    insights,
+    noSpend: { currentStreak, longestStreak },
+  });
+});
+
+features.post("/demo-data", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const existing = await prisma.transaction.count({ where: { userId } });
+  if (existing) return res.status(409).json({ error: "Sample data can only be loaded into an account with no transactions." });
+  const categories = await prisma.category.findMany({ where: { userId } });
+  const categoryIds = new Map(categories.map((category) => [`${category.type}:${category.name}`, category.id]));
+  const samples = [
+    { daysAgo: 2, type: "EXPENSE", category: "Food & Dining", amount: 125000, description: "Lunch with the team", paymentMethod: "UPI" },
+    { daysAgo: 4, type: "EXPENSE", category: "Transport", amount: 48000, description: "Metro and cab rides", paymentMethod: "UPI" },
+    { daysAgo: 6, type: "EXPENSE", category: "Bills & Utilities", amount: 245000, description: "Electricity and internet", paymentMethod: "Net Banking" },
+    { daysAgo: 7, type: "INCOME", category: "Salary", amount: 8200000, description: "Monthly salary", paymentMethod: "Net Banking" },
+    { daysAgo: 9, type: "EXPENSE", category: "Shopping", amount: 210000, description: "Home essentials", paymentMethod: "Credit Card" },
+    { daysAgo: 11, type: "EXPENSE", category: "Food & Dining", amount: 76000, description: "Coffee and snacks", paymentMethod: "UPI" },
+    { daysAgo: 13, type: "EXPENSE", category: "Entertainment", amount: 65000, description: "Movie night", paymentMethod: "Credit Card" },
+    { daysAgo: 15, type: "INCOME", category: "Freelance", amount: 850000, description: "Design project", paymentMethod: "Net Banking" },
+    { daysAgo: 16, type: "EXPENSE", category: "Rent", amount: 1800000, description: "Monthly rent", paymentMethod: "Net Banking" },
+    { daysAgo: 21, type: "EXPENSE", category: "Food & Dining", amount: 110000, description: "Weekly groceries", paymentMethod: "Debit Card" },
+    { daysAgo: 35, type: "INCOME", category: "Salary", amount: 8000000, description: "Monthly salary", paymentMethod: "Net Banking" },
+    { daysAgo: 38, type: "EXPENSE", category: "Bills & Utilities", amount: 220000, description: "Electricity and internet", paymentMethod: "Net Banking" },
+    { daysAgo: 43, type: "EXPENSE", category: "Rent", amount: 1800000, description: "Monthly rent", paymentMethod: "Net Banking" },
+    { daysAgo: 47, type: "EXPENSE", category: "Food & Dining", amount: 320000, description: "Groceries and dining", paymentMethod: "Debit Card" },
+    { daysAgo: 62, type: "INCOME", category: "Salary", amount: 7800000, description: "Monthly salary", paymentMethod: "Net Banking" },
+    { daysAgo: 65, type: "EXPENSE", category: "Rent", amount: 1800000, description: "Monthly rent", paymentMethod: "Net Banking" },
+    { daysAgo: 68, type: "EXPENSE", category: "Transport", amount: 52000, description: "Commute", paymentMethod: "UPI" },
+  ] as const;
+  const missingCategory = samples.find((sample) => !categoryIds.has(`${sample.type}:${sample.category}`));
+  if (missingCategory) return res.status(400).json({ error: `Restore the default ${missingCategory.category} category before loading sample data.` });
+  const transactionData = samples.map((sample) => {
+    const categoryId = categoryIds.get(`${sample.type}:${sample.category}`)!;
+    const date = new Date();
+    date.setDate(date.getDate() - sample.daysAgo);
+    const dateString = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    return {
+      userId, categoryId, type: sample.type, amount: sample.amount,
+      description: `[Sample] ${sample.description}`, date: dateString, paymentMethod: sample.paymentMethod,
+    };
+  });
+  const month = todayStr().slice(0, 7);
+  const completed = await prisma.$transaction(async (tx) => {
+    if (await tx.transaction.count({ where: { userId } })) return false;
+    await tx.transaction.createMany({ data: transactionData });
+    await tx.budget.upsert({
+      where: { userId_month: { userId, month } },
+      create: { userId, month, amount: 6000000 },
+      update: {},
+    });
+    const foodCategoryId = categoryIds.get("EXPENSE:Food & Dining")!;
+    const billsCategoryId = categoryIds.get("EXPENSE:Bills & Utilities")!;
+    await Promise.all([
+      tx.categoryBudget.upsert({
+        where: { userId_categoryId_month: { userId, categoryId: foodCategoryId, month } },
+        create: { userId, categoryId: foodCategoryId, month, limit: 350000 },
+        update: {},
+      }),
+      tx.categoryBudget.upsert({
+        where: { userId_categoryId_month: { userId, categoryId: billsCategoryId, month } },
+        create: { userId, categoryId: billsCategoryId, month, limit: 300000 },
+        update: {},
+      }),
+    ]);
+    return true;
+  });
+  if (!completed) return res.status(409).json({ error: "Sample data can only be loaded into an account with no transactions." });
+  res.status(201).json({ transactions: transactionData.length, label: "[Sample]" });
+});
+
+features.get("/budgets", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const month = monthSchema.default(todayStr().slice(0, 7)).parse(req.query.month);
+  const range = monthRange(month);
+  const [budget, categoryBudgets, spent] = await Promise.all([
+    prisma.budget.findUnique({ where: { userId_month: { userId, month } } }),
+    prisma.categoryBudget.findMany({ where: { userId, month }, include: { category: true } }),
+    prisma.transaction.groupBy({ by: ["categoryId"], where: { userId, type: "EXPENSE", date: { gte: range.from, lte: range.to } }, _sum: { amount: true } }),
+  ]);
+  const spentByCategory = new Map(spent.map((item) => [item.categoryId, item._sum.amount ?? 0]));
+  await notifyBudgetThresholds(userId, month, categoryBudgets.map((item) => ({ categoryId: item.categoryId, name: item.category.name, limit: item.limit })), spentByCategory);
+  const items = categoryBudgets.map((item) => {
+    const amount = spentByCategory.get(item.categoryId) ?? 0;
+    const percent = Math.round((amount / item.limit) * 1000) / 10;
+    const threshold = percent >= 100 ? 100 : percent >= 90 ? 90 : percent >= 70 ? 70 : null;
+    if (threshold) {
+      return { id: item.id, categoryId: item.categoryId, category: item.category, limit: item.limit, spent: amount, remaining: item.limit - amount, percent, threshold };
+    }
+    return { id: item.id, categoryId: item.categoryId, category: item.category, limit: item.limit, spent: amount, remaining: item.limit - amount, percent, threshold: null };
+  });
+  res.json({ month, total: budget ? { amount: budget.amount, spent: spent.reduce((sum, item) => sum + (item._sum.amount ?? 0), 0) } : null, categories: items });
+});
+
+features.put("/budgets/category", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const data = z.object({ categoryId: z.string().min(1), month: monthSchema, amount: amountSchema }).parse(req.body);
+  const category = await prisma.category.findFirst({ where: { id: data.categoryId, userId, type: "EXPENSE" } });
+  if (!category) return res.status(400).json({ error: "Choose one of your expense categories." });
+  const result = await prisma.categoryBudget.upsert({
+    where: { userId_categoryId_month: { userId, categoryId: data.categoryId, month: data.month } },
+    create: { userId, categoryId: data.categoryId, month: data.month, limit: data.amount },
+    update: { limit: data.amount },
+  });
+  res.json(result);
+});
+
+const goalBody = z.object({
+  name: z.string().trim().min(1, "Goal name is required").max(80),
+  targetAmount: amountSchema,
+  deadline: z.string().refine((value) => !value || isRealDate(value), "Enter a valid deadline").optional().nullable().transform((value) => value || null),
+});
+features.get("/goals", async (req, res) => {
+  res.json(await prisma.savingsGoal.findMany({ where: { userId: (req as any).userId }, orderBy: { createdAt: "desc" } }));
+});
+features.post("/goals", async (req, res) => {
+  const userId = (req as any).userId as string;
+  res.status(201).json(await prisma.savingsGoal.create({ data: { ...goalBody.parse(req.body), userId } }));
+});
+features.put("/goals/:id", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const goal = await prisma.savingsGoal.findFirst({ where: { id: req.params.id, userId } });
+  if (!goal) return res.status(404).json({ error: "Savings goal not found." });
+  res.json(await prisma.savingsGoal.update({ where: { id: goal.id }, data: goalBody.parse(req.body) }));
+});
+features.delete("/goals/:id", async (req, res) => {
+  const result = await prisma.savingsGoal.deleteMany({ where: { id: req.params.id, userId: (req as any).userId } });
+  if (!result.count) return res.status(404).json({ error: "Savings goal not found." });
+  res.json({ ok: true });
+});
+features.post("/goals/:id/contribution", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const { amount, action } = z.object({ amount: amountSchema, action: z.enum(["ADD", "WITHDRAW"]) }).parse(req.body);
+  const goal = await prisma.savingsGoal.findFirst({ where: { id: req.params.id, userId } });
+  if (!goal) return res.status(404).json({ error: "Savings goal not found." });
+  const currentAmount = goal.currentAmount + (action === "ADD" ? amount : -amount);
+  if (currentAmount < 0) return res.status(400).json({ error: "You cannot withdraw more than the amount saved." });
+  const completed = currentAmount >= goal.targetAmount;
+  const updated = await prisma.savingsGoal.update({ where: { id: goal.id }, data: { currentAmount, completed } });
+  if (completed && !goal.completed) {
+    await prisma.notification.create({ data: { userId, type: "GOAL", title: "Goal reached!", message: `You reached your ${goal.name} savings goal.` } });
+  }
+  res.json(updated);
+});
+
+const recurringBody = z.object({
+  type: typeSchema,
+  amount: amountSchema,
+  categoryId: z.string().min(1),
+  description: z.string().trim().min(1).max(200),
+  paymentMethod: z.enum(methods),
+  frequency: z.enum(["WEEKLY", "MONTHLY", "YEARLY"]),
+  nextDueDate: z.string().refine(isRealDate, "Enter a valid next due date"),
+});
+features.get("/recurring", async (req, res) => {
+  res.json(await prisma.recurringTransaction.findMany({ where: { userId: (req as any).userId }, include: { category: true }, orderBy: { nextDueDate: "asc" } }));
+});
+features.post("/recurring", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const data = recurringBody.parse(req.body);
+  const category = await prisma.category.findFirst({ where: { id: data.categoryId, userId, type: data.type } });
+  if (!category) return res.status(400).json({ error: "Choose a category matching the transaction type." });
+  res.status(201).json(await prisma.recurringTransaction.create({ data: { ...data, userId }, include: { category: true } }));
+});
+features.put("/recurring/:id", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const existing = await prisma.recurringTransaction.findFirst({ where: { id: req.params.id, userId } });
+  if (!existing) return res.status(404).json({ error: "Recurring payment not found." });
+  const data = recurringBody.parse(req.body);
+  const category = await prisma.category.findFirst({ where: { id: data.categoryId, userId, type: data.type } });
+  if (!category) return res.status(400).json({ error: "Choose a category matching the transaction type." });
+  res.json(await prisma.recurringTransaction.update({ where: { id: existing.id }, data, include: { category: true } }));
+});
+features.delete("/recurring/:id", async (req, res) => {
+  const result = await prisma.recurringTransaction.deleteMany({ where: { id: req.params.id, userId: (req as any).userId } });
+  if (!result.count) return res.status(404).json({ error: "Recurring payment not found." });
+  res.json({ ok: true });
+});
+features.post("/recurring/:id/complete", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const recurring = await prisma.recurringTransaction.findFirst({ where: { id: req.params.id, userId, active: true }, include: { category: true } });
+  if (!recurring) return res.status(404).json({ error: "Active recurring payment not found." });
+  const result = await prisma.$transaction(async (tx) => {
+    const transaction = await tx.transaction.create({
+      data: { userId, categoryId: recurring.categoryId, type: recurring.type, amount: recurring.amount, description: recurring.description, date: recurring.nextDueDate, paymentMethod: recurring.paymentMethod, recurringId: recurring.id, recurringDue: recurring.nextDueDate },
+    });
+    const updated = await tx.recurringTransaction.update({ where: { id: recurring.id }, data: { nextDueDate: advanceDate(recurring.nextDueDate, recurring.frequency) }, include: { category: true } });
+    return { transaction, recurring: updated };
+  });
+  res.status(201).json(result);
+});
+
+features.get("/calendar", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const month = monthSchema.default(todayStr().slice(0, 7)).parse(req.query.month);
+  const range = monthRange(month);
+  const items = await prisma.transaction.findMany({ where: { userId, date: { gte: range.from, lte: range.to } }, include: { category: true }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] });
+  const days = new Map<string, { income: number; expense: number; count: number }>();
+  for (const item of items) {
+    const day = days.get(item.date) ?? { income: 0, expense: 0, count: 0 };
+    day[item.type === "INCOME" ? "income" : "expense"] += item.amount;
+    day.count++;
+    days.set(item.date, day);
+  }
+  res.json({ month, days: Object.fromEntries(days), transactions: items.map((item) => ({ id: item.id, date: item.date, type: item.type, amount: item.amount, description: item.description, category: { name: item.category.name, color: item.category.color } })) });
+});
+
+features.get("/reports", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const period = z.string().regex(/^\d{4}(?:-(0[1-9]|1[0-2]))?$/).default(todayStr().slice(0, 7)).parse(req.query.period);
+  const where = period.length === 4 ? { gte: `${period}-01`, lte: `${period}-12-31` } : { gte: `${period}-01`, lte: `${period}-31` };
+  const items = await prisma.transaction.findMany({ where: { userId, date: where }, include: { category: true }, orderBy: { date: "desc" } });
+  const groups = new Map<string, { category: string; type: string; total: number; count: number }>();
+  for (const item of items) {
+    const key = `${item.type}:${item.categoryId}`;
+    const group = groups.get(key) ?? { category: item.category.name, type: item.type, total: 0, count: 0 };
+    group.total += item.amount;
+    group.count++;
+    groups.set(key, group);
+  }
+  res.json({
+    period,
+    income: items.filter((item) => item.type === "INCOME").reduce((sum, item) => sum + item.amount, 0),
+    expense: items.filter((item) => item.type === "EXPENSE").reduce((sum, item) => sum + item.amount, 0),
+    categories: [...groups.values()].sort((a, b) => b.total - a.total),
+    transactions: items.map((item) => ({ date: item.date, type: item.type, amount: item.amount, description: item.description, category: item.category.name, paymentMethod: item.paymentMethod })),
+  });
+});
+
+features.get("/reports/export", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const period = z.string().regex(/^\d{4}(?:-(0[1-9]|1[0-2]))?$/).default(todayStr().slice(0, 7)).parse(req.query.period);
+  const date = period.length === 4 ? { gte: `${period}-01`, lte: `${period}-12-31` } : { gte: `${period}-01`, lte: `${period}-31` };
+  const items = await prisma.transaction.findMany({ where: { userId, date }, include: { category: true }, orderBy: { date: "desc" } });
+  const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
+  const csv = ["Date,Type,Category,Description,Payment method,Amount", ...items.map((item) =>
+    [item.date, item.type, item.category.name, item.description, item.paymentMethod, (item.amount / 100).toFixed(2)].map(escape).join(","),
+  )].join("\r\n");
+  res.type("text/csv").attachment(`pennywise-${period}.csv`).send(csv);
+});
+
+features.get("/notifications", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const month = todayStr().slice(0, 7);
+  const range = monthRange(month);
+  const [categoryBudgets, spent] = await Promise.all([
+    prisma.categoryBudget.findMany({ where: { userId, month }, include: { category: true } }),
+    prisma.transaction.groupBy({ by: ["categoryId"], where: { userId, type: "EXPENSE", date: { gte: range.from, lte: range.to } }, _sum: { amount: true } }),
+  ]);
+  await notifyBudgetThresholds(userId, month, categoryBudgets.map((item) => ({ categoryId: item.categoryId, name: item.category.name, limit: item.limit })), new Map(spent.map((item) => [item.categoryId, item._sum.amount ?? 0])));
+  const nextWeek = new Date();
+  nextWeek.setDate(nextWeek.getDate() + 7);
+  const due = await prisma.recurringTransaction.findMany({
+    where: { userId, active: true, nextDueDate: { lte: nextWeek.toISOString().slice(0, 10) } },
+  });
+  await Promise.all(due.map((item) =>
+    prisma.notification.upsert({
+      where: { userId_dedupeKey: { userId, dedupeKey: `recurring:${item.id}:${item.nextDueDate}` } },
+      create: { userId, dedupeKey: `recurring:${item.id}:${item.nextDueDate}`, type: "RECURRING", title: "Upcoming payment", message: `${item.description} is due on ${item.nextDueDate}.` },
+      update: {},
+    }),
+  ));
+  const [items, unread] = await Promise.all([
+    prisma.notification.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 50 }),
+    prisma.notification.count({ where: { userId, read: false } }),
+  ]);
+  res.json({ items, unread });
+});
+features.patch("/notifications/read", async (req, res) => {
+  const userId = (req as any).userId as string;
+  const data = z.object({ id: z.string().optional(), all: z.boolean().optional() }).refine((value) => value.id || value.all, "Choose a notification or mark all as read").parse(req.body);
+  const result = await prisma.notification.updateMany({ where: { userId, ...(data.id ? { id: data.id } : { read: false }) }, data: { read: true } });
+  res.json({ updated: result.count });
+});
+
+===== END FILE: server\src\routes\features.ts =====
+
+===== BEGIN FILE: server\src\routes\settings.ts =====
+import { Router } from "express";
+import { z } from "zod";
+import bcrypt from "bcryptjs";
+import { prisma } from "../lib/db";
+import { AuthReq } from "../lib/auth";
+
+export const settings = Router();
+settings.put("/", async (req, res) => {
+  const userId = (req as any).userId;
+  const d = z.object({
+    currency: z.enum(["INR", "USD", "EUR", "GBP"]).optional(), theme: z.enum(["dark", "light"]).optional(),
+    name: z.string().trim().min(1, "Name is required").max(60).optional(),
+  }).parse(req.body);
+  const { name, ...rest } = d;
+  if (name) await prisma.user.update({ where: { id: userId }, data: { name } });
+  const s = await prisma.userSettings.update({ where: { userId }, data: rest });
+  res.json(s);
+});
+settings.put("/password", async (req, res) => {
+  const userId = (req as any).userId;
+  const d = z.object({ current: z.string().min(1, "Enter your current password"), next: z.string().min(8, "New password must be at least 8 characters").regex(/[A-Za-z]/, "Needs a letter").regex(/\d/, "Needs a number") }).parse(req.body);
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  if (!(await bcrypt.compare(d.current, u.passwordHash))) return res.status(400).json({ error: "Current password is incorrect." });
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(d.next, 12) } });
+  res.json({ ok: true });
+});
+
+===== END FILE: server\src\routes\settings.ts =====
+
+===== BEGIN FILE: server\src\routes\transactions.ts =====
+import { Router } from "express";
+import { z } from "zod";
+import { prisma } from "../lib/db";
+import { AuthReq } from "../lib/auth";
+import { toMinor, isRealDate } from "../lib/money";
+
+export const transactions = Router();
+const METHODS = ["Cash", "UPI", "Credit Card", "Debit Card", "Net Banking", "Wallet", "Other"] as const;
+
+const body = z.object({
+  type: z.enum(["INCOME", "EXPENSE"], { message: "Type must be Income or Expense" }),
+  amount: z.union([z.string(), z.number()]).transform((v, ctx) => {
+    try { const m = toMinor(v); if (m <= 0) throw 0; return m; }
+    catch { ctx.addIssue({ code: "custom", message: "Amount must be greater than 0 (max 2 decimals)" }); return z.NEVER; }
+  }),
+  categoryId: z.string().min(1, "Category is required"),
+  description: z.string().trim().min(1, "Description is required").max(200),
+  date: z.string().refine(isRealDate, "Enter a valid date (YYYY-MM-DD)"),
+  paymentMethod: z.enum(METHODS, { message: "Choose a payment method" }),
+});
+
+async function checkCategory(userId: string, categoryId: string, type: string) {
+  const c = await prisma.category.findFirst({ where: { id: categoryId, userId } });
+  if (!c) return "That category doesn't exist.";
+  if (c.type !== type) return `That category is for ${c.type.toLowerCase()} transactions.`;
+  return null;
+}
+const out = (t: any) => ({ ...t, category: t.category ? { id: t.category.id, name: t.category.name, color: t.category.color } : undefined, createdAt: undefined, updatedAt: undefined });
+
+transactions.get("/", async (req, res) => {
+  const userId = (req as any).userId;
+  const q = z.object({
+    search: z.string().optional(), type: z.enum(["INCOME", "EXPENSE"]).optional(), categoryId: z.string().optional(),
+    paymentMethod: z.string().optional(), from: z.string().optional(), to: z.string().optional(),
+    page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  }).parse(req.query);
+  const where: any = { userId };
+  if (q.type) where.type = q.type;
+  if (q.categoryId) where.categoryId = q.categoryId;
+  if (q.paymentMethod) where.paymentMethod = q.paymentMethod;
+  if (q.from || q.to) where.date = { ...(q.from && { gte: q.from }), ...(q.to && { lte: q.to }) };
+  if (q.search) where.description = { contains: q.search };
+  const [total, items] = await Promise.all([
+    prisma.transaction.count({ where }),
+    prisma.transaction.findMany({ where, include: { category: true }, orderBy: [{ date: "desc" }, { createdAt: "desc" }], skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
+  ]);
+  res.json({ items: items.map(out), total, page: q.page, pageSize: q.pageSize });
+});
+
+transactions.post("/", async (req, res) => {
+  const userId = (req as any).userId;
+  const d = body.parse(req.body);
+  const err = await checkCategory(userId, d.categoryId, d.type);
+  if (err) return res.status(400).json({ error: err });
+  const t = await prisma.transaction.create({ data: { ...d, userId }, include: { category: true } });
+  res.status(201).json(out(t));
+});
+
+transactions.put("/:id", async (req, res) => {
+  const userId = (req as any).userId;
+  const existing = await prisma.transaction.findFirst({ where: { id: req.params.id, userId } });
+  if (!existing) return res.status(404).json({ error: "Transaction not found." });
+  const d = body.parse(req.body);
+  const err = await checkCategory(userId, d.categoryId, d.type);
+  if (err) return res.status(400).json({ error: err });
+  const t = await prisma.transaction.update({ where: { id: existing.id }, data: d, include: { category: true } });
+  res.json(out(t));
+});
+
+transactions.delete("/:id", async (req, res) => {
+  const userId = (req as any).userId;
+  const r = await prisma.transaction.deleteMany({ where: { id: req.params.id, userId } });
+  if (!r.count) return res.status(404).json({ error: "Transaction not found." });
+  res.json({ ok: true });
+});
+
+===== END FILE: server\src\routes\transactions.ts =====
+
+===== BEGIN FILE: server\src\test.ts =====
+// End-to-end API test. Uses a throwaway DB. Run: npm test
+import fs from "node:fs";
+const TEST_DB = "./test.db";
+fs.rmSync(TEST_DB, { force: true });
+process.env.DATABASE_URL = `file:${TEST_DB}`;
+const { app } = await import("./index");
+const { prisma } = await import("./lib/db");
+const server = app.listen(0);
+const base = `http://localhost:${(server.address() as any).port}/api`;
+let pass = 0, fail = 0;
+const ok = (c: boolean, m: string) => { c ? pass++ : fail++; console.log(`${c ? "PASS" : "FAIL"}  ${m}`); };
+async function call(method: string, path: string, token?: string, body?: any) {
+  const r = await fetch(base + path, { method, headers: { "Content-Type": "application/json", ...(token && { Authorization: `Bearer ${token}` }) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, data: await r.json() as any };
+}
+const month = new Date().toISOString().slice(0, 7);
+const day = (n: number) => `${month}-${String(n).padStart(2, "0")}`;
+
+// ---- auth
+let r = await call("POST", "/auth/register", undefined, { name: "Asha", email: "asha@test.com", password: "short" });
+ok(r.status === 400, "weak password rejected");
+r = await call("POST", "/auth/register", undefined, { name: "Asha", email: "not-an-email", password: "abcd1234" });
+ok(r.status === 400, "invalid email rejected");
+r = await call("POST", "/auth/register", undefined, { name: "Asha", email: "asha@test.com", password: "abcd1234" });
+ok(r.status === 201 && !!r.data.token, "register works");
+const A = r.data.token;
+r = await call("POST", "/auth/register", undefined, { name: "Asha", email: "ASHA@test.com", password: "abcd1234" });
+ok(r.status === 409, "duplicate email rejected (case-insensitive)");
+r = await call("POST", "/auth/login", undefined, { email: "asha@test.com", password: "wrongpass1" });
+ok(r.status === 401, "wrong password rejected");
+r = await call("POST", "/auth/login", undefined, { email: "asha@test.com", password: "abcd1234" });
+ok(r.status === 200 && !!r.data.token, "login works");
+r = await call("GET", "/transactions");
+ok(r.status === 401, "private API blocks anonymous requests");
+r = await call("GET", "/transactions", "garbage.token.here");
+ok(r.status === 401, "private API blocks bad token");
+
+// ---- categories
+r = await call("GET", "/categories", A);
+const cats = r.data as any[];
+ok(cats.length >= 15, "default categories created");
+const food = cats.find((c) => c.name === "Food & Dining" && c.type === "EXPENSE").id;
+const rent = cats.find((c) => c.name === "Rent").id;
+const salary = cats.find((c) => c.name === "Salary").id;
+
+// ---- transaction validation
+const base_ = { type: "EXPENSE", amount: "250.50", categoryId: food, description: "Lunch", date: day(2), paymentMethod: "UPI" };
+for (const [label, patch, code] of [
+  ["zero amount", { amount: 0 }, 400], ["negative amount", { amount: -5 }, 400], ["3-decimal amount", { amount: "1.234" }, 400],
+  ["empty description", { description: "  " }, 400], ["bad date", { date: "2026-02-31" }, 400], ["bad payment method", { paymentMethod: "Bitcoin" }, 400],
+  ["unknown category", { categoryId: "nope" }, 400], ["category/type mismatch", { categoryId: salary }, 400],
+] as const) {
+  r = await call("POST", "/transactions", A, { ...base_, ...patch });
+  ok(r.status === code, `rejects ${label}`);
+}
+
+// ---- CRUD + money exactness
+r = await call("POST", "/transactions", A, base_);
+ok(r.status === 201 && r.data.amount === 25050, "create expense stores 250.50 as 25050 paise");
+const t1 = r.data.id;
+await call("POST", "/transactions", A, { type: "INCOME", amount: "50000", categoryId: salary, description: "Salary", date: day(1), paymentMethod: "Net Banking" });
+await call("POST", "/transactions", A, { ...base_, amount: "0.10", description: "Candy", date: day(3) });
+await call("POST", "/transactions", A, { ...base_, amount: "0.20", categoryId: rent, description: "Tiny rent", date: day(3) });
+
+r = await call("GET", "/dashboard", A);
+const d = r.data;
+ok(d.totalIncome === 5000000, "dashboard total income");
+ok(d.totalExpense === 25050 + 10 + 20, "dashboard total expense is exact (no float drift)");
+ok(d.totalBalance === d.totalIncome - d.totalExpense, "Total Balance = Income - Expenses");
+ok(d.monthlySavings === d.monthIncome - d.monthExpense, "Monthly Savings = Income - Expenses");
+ok(Math.abs(d.savingsRate - (d.monthlySavings / d.monthIncome) * 100) < 0.06, "Savings Rate formula");
+ok(d.topCategory?.name === "Food & Dining", "highest spending category");
+ok(d.recent.length === 4, "recent transactions listed");
+
+r = await call("PUT", `/transactions/${t1}`, A, { ...base_, amount: "1000", description: "Dinner party" });
+ok(r.status === 200 && r.data.amount === 100000, "edit transaction");
+r = await call("GET", "/dashboard", A);
+ok(r.data.totalExpense === 100000 + 30, "dashboard updates after edit");
+
+r = await call("PUT", "/dashboard/budget", A, { month, amount: 2000 });
+ok(r.status === 200, "set monthly budget");
+r = await call("GET", "/dashboard", A);
+ok(r.data.budget?.amount === 200000 && r.data.budget.percent === 50, "budget utilisation computed");
+
+// ---- search & filters
+r = await call("GET", "/transactions?search=dinner", A);
+ok(r.data.total === 1, "search by description");
+r = await call("GET", "/transactions?type=INCOME", A);
+ok(r.data.total === 1, "filter by type");
+r = await call("GET", `/transactions?categoryId=${rent}`, A);
+ok(r.data.total === 1, "filter by category");
+r = await call("GET", `/transactions?from=${day(3)}&to=${day(3)}`, A);
+ok(r.data.total === 2, "filter by date range");
+r = await call("GET", "/transactions?pageSize=2&page=2", A);
+ok(r.data.items.length === 2 && r.data.total === 4, "pagination");
+
+// ---- user isolation
+r = await call("POST", "/auth/register", undefined, { name: "Ravi", email: "ravi@test.com", password: "abcd1234" });
+const B = r.data.token;
+r = await call("GET", "/transactions", B);
+ok(r.data.total === 0, "user B sees none of user A's transactions");
+r = await call("PUT", `/transactions/${t1}`, B, base_);
+ok(r.status === 404, "user B cannot edit user A's transaction");
+r = await call("DELETE", `/transactions/${t1}`, B);
+ok(r.status === 404, "user B cannot delete user A's transaction");
+r = await call("POST", "/transactions", B, { ...base_, categoryId: food });
+ok(r.status === 400, "user B cannot use user A's category");
+r = await call("GET", "/dashboard", B);
+ok(r.data.totalBalance === 0, "user B dashboard is empty");
+r = await call("GET", `/analytics?month=${month}`, B);
+ok(r.status === 200 && r.data.noSpend.currentStreak === 0, "analytics handles users with no expense history");
+r = await call("GET", "/goals", B);
+ok(r.status === 200 && r.data.length === 0, "user B cannot see user A's savings goals");
+r = await call("POST", "/demo-data", B, {});
+ok(r.status === 201 && r.data.transactions === 17, "load labeled sample activity into an empty account");
+r = await call("GET", "/dashboard", B);
+ok(r.status === 200 && r.data.totalIncome > 0 && r.data.recent.every((item: any) => item.description.startsWith("[Sample] ")), "dashboard uses persisted sample transactions");
+r = await call("POST", "/demo-data", B, {});
+ok(r.status === 409, "prevent loading sample data twice");
+
+// ---- categories & settings
+r = await call("DELETE", `/categories/${food}`, A);
+ok(r.status === 409, "cannot delete a category that is in use");
+r = await call("POST", "/categories", A, { name: "Pets", type: "EXPENSE", color: "#112233" });
+ok(r.status === 201, "create category");
+r = await call("PUT", "/settings", A, { currency: "USD", theme: "light" });
+ok(r.status === 200 && r.data.currency === "USD", "update currency/theme");
+r = await call("PUT", "/settings", A, { currency: "JPY" });
+ok(r.status === 400, "rejects unsupported currency");
+r = await call("PUT", "/settings/password", A, { current: "abcd1234", next: "newpass99" });
+ok(r.status === 200, "change password");
+r = await call("POST", "/auth/login", undefined, { email: "asha@test.com", password: "newpass99" });
+ok(r.status === 200, "login with new password");
+
+// ---- analytics, category budgets, goals, recurring and reporting
+r = await call("GET", `/analytics?month=${month}`, A);
+ok(r.status === 200 && r.data.monthly.at(-1)?.month === month, "analytics includes the selected month");
+ok(r.data.categorySpending.some((c: any) => c.name === "Food & Dining"), "analytics groups spending by category");
+
+r = await call("PUT", "/budgets/category", A, { categoryId: food, month, amount: "100" });
+ok(r.status === 200 && r.data.limit === 10000, "set category budget in minor units");
+r = await call("GET", `/budgets?month=${month}`, A);
+ok(r.data.categories[0]?.percent >= 100, "category budget computes over-limit utilization");
+
+r = await call("POST", "/goals", A, { name: "Emergency fund", targetAmount: "1000", deadline: "" });
+ok(r.status === 201 && r.data.currentAmount === 0, "create savings goal");
+const goal = r.data.id;
+r = await call("POST", `/goals/${goal}/contribution`, A, { action: "ADD", amount: "500" });
+ok(r.status === 200 && r.data.currentAmount === 50000, "add savings contribution");
+r = await call("POST", `/goals/${goal}/contribution`, A, { action: "WITHDRAW", amount: "600" });
+ok(r.status === 400, "prevent withdrawing more than saved");
+r = await call("POST", `/goals/${goal}/contribution`, A, { action: "ADD", amount: "500" });
+ok(r.status === 200 && r.data.completed, "complete savings goal at its target");
+
+r = await call("POST", "/recurring", A, {
+  type: "EXPENSE", amount: "250", categoryId: food, description: "Internet bill",
+  paymentMethod: "UPI", frequency: "MONTHLY", nextDueDate: `${month}-02`,
+});
+ok(r.status === 201, "create recurring payment");
+const recurring = r.data.id;
+r = await call("POST", `/recurring/${recurring}/complete`, A, {});
+const nextDate = new Date(`${month}-02T00:00:00Z`);
+nextDate.setUTCMonth(nextDate.getUTCMonth() + 1);
+ok(r.status === 201 && r.data.transaction.recurringDue === `${month}-02` && r.data.recurring.nextDueDate === `${nextDate.toISOString().slice(0, 7)}-02`, "complete recurring payment once and advance due date");
+
+r = await call("GET", `/calendar?month=${month}`, A);
+ok(r.status === 200 && r.data.days[`${month}-02`]?.count > 0, "calendar groups transactions by day");
+r = await call("GET", `/reports?period=${month}`, A);
+ok(r.status === 200 && r.data.transactions.length > 0, "report returns period transaction details");
+const csvResponse = await fetch(`${base}/reports/export?period=${month}`, { headers: { Authorization: `Bearer ${A}` } });
+const csv = await csvResponse.text();
+ok(csvResponse.status === 200 && csv.includes("Date,Type,Category"), "export report as CSV");
+r = await call("GET", "/notifications", A);
+ok(r.status === 200 && r.data.items.some((n: any) => n.type === "BUDGET"), "create budget threshold notification");
+
+// ---- delete
+r = await call("DELETE", `/transactions/${t1}`, A);
+ok(r.status === 200, "delete transaction");
+r = await call("GET", "/dashboard", A);
+ok(r.data.totalExpense === 25030, "dashboard includes the settled recurring transaction after delete");
+
+console.log(`\n${pass} passed, ${fail} failed`);
+await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+await prisma.$disconnect();
+fs.rmSync(TEST_DB, { force: true });
+process.exit(fail ? 1 : 0);
+
+===== END FILE: server\src\test.ts =====
+
+===== BEGIN FILE: server\tsconfig.json =====
+{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"Bundler","strict":true,"esModuleInterop":true,"skipLibCheck":true,"noEmit":true},"include":["src"]}
+
+===== END FILE: server\tsconfig.json =====
